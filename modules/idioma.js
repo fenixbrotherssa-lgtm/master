@@ -95,9 +95,16 @@
     // Una variable que en sí es un texto conocido ("Pendiente") también se traduce.
     // Si parece una palabra del sistema en español sin traducción, se anota como mezcla (para completar el diccionario).
     const mezclas = new Map();
+    let profundidad = 0;
     function traducirSuelto(v) {
         const t = exacto.get(norm(v)); if (t != null) return t;
         const n = norm(v);
+        // Una variable que es a su vez una frase con datos (" · cargo $8.00") se traduce con las reglas, conservando sus espacios.
+        if (profundidad < 2 && /[a-záéíóúñ]{3}/i.test(n)) {
+            profundidad++; let r = null;
+            try { r = traducir(n); } finally { profundidad--; }
+            if (r != null) { const e = String(v).match(/^(\s*)[\s\S]*?(\s*)$/); return e[1] + r + e[2]; }
+        }
         if (/^[a-záéíóúñ()]{3,}( [a-záéíóúñ()]+){0,2}$/.test(n)) mezclas.set(n, (mezclas.get(n) || 0) + 1);
         return v;
     }
