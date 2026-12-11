@@ -201,6 +201,17 @@ const ReportesModule = {
 
     // ══════════════════ ATS ══════════════════
 
+    _escAts(t) { return String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+
+    atsMostrarAvisos(avisos) {
+        const box = document.getElementById('atsAvisos');
+        if (!box) return;
+        if (!avisos || !avisos.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        box.innerHTML = `<b><i class="fas fa-triangle-exclamation"></i> Revise antes de subir al SRI:</b>
+            <ul style="margin:6px 0 0; padding-left:18px;">${avisos.map(a => `<li>${this._escAts(a)}</li>`).join('')}</ul>`;
+        box.classList.remove('hidden');
+    },
+
     initAts() {
         const now = new Date();
         const inAnio = document.getElementById('atsAnio');
@@ -215,6 +226,7 @@ const ReportesModule = {
         if (!anio || !mes) return Swal.fire('Faltan datos', 'Seleccione año y mes.', 'warning');
 
         document.getElementById('atsResultCard').classList.add('hidden');
+        this.atsMostrarAvisos([]);
         this.ultimoATS = null;
 
         try {
@@ -222,8 +234,9 @@ const ReportesModule = {
             const res = await api.get(`/ats/${anio}/${mes}/preview`, { params: { sedeId: this.getSedeId() } });
             Swal.close();
 
-            const { resumen, ventas, compras } = res.data;
+            const { resumen, ventas, compras, avisos } = res.data;
             this.ultimoATSPreview = { anio, mes };
+            this.atsMostrarAvisos(avisos);
 
             document.getElementById('atsResFacturas').textContent = resumen.totalFacturas;
             document.getElementById('atsResNC').textContent = resumen.totalNotasCredito;
@@ -232,22 +245,24 @@ const ReportesModule = {
 
             const tbodyVentas = document.getElementById('atsTablaVentas');
             tbodyVentas.innerHTML = ventas.length === 0
-                ? '<tr><td colspan="5" style="text-align:center; opacity:0.5;">Sin ventas en este período.</td></tr>'
+                ? '<tr><td colspan="7" style="text-align:center; opacity:0.5;">Sin ventas en este período.</td></tr>'
                 : ventas.map(v => `
                     <tr>
-                        <td>${v.nombre}<br><small style="opacity:0.6;">${v.documento}</small></td>
+                        <td>${this._escAts(v.nombre)}<br><small style="opacity:0.6;">${this._escAts(v.documento)}</small></td>
                         <td>${v.tipoComprobanteLabel}</td>
                         <td>${v.numeroComprobantes}</td>
-                        <td>$${v.baseImpGrav.toFixed(2)}</td>
-                        <td>$${v.montoIva.toFixed(2)}</td>
+                        <td>$${Number(v.baseImponible0 || 0).toFixed(2)}</td>
+                        <td>$${Number(v.baseImpGrav || 0).toFixed(2)}</td>
+                        <td>$${Number(v.baseNoGraIva || 0).toFixed(2)}</td>
+                        <td>$${Number(v.montoIva || 0).toFixed(2)}</td>
                     </tr>`).join('');
 
             const tbodyCompras = document.getElementById('atsTablaCompras');
             tbodyCompras.innerHTML = compras.length === 0
                 ? '<tr><td colspan="7" style="text-align:center; opacity:0.5;">Sin compras en este período.</td></tr>'
                 : compras.map(c => `
-                    <tr>
-                        <td>${c.Proveedor}<br><small style="opacity:0.6;">${c.Documento}</small></td>
+                    <tr style="${c.declarable === false ? 'opacity:0.5;' : ''}" title="${c.declarable === false ? 'No se declara: falta el número de autorización del SRI' : ''}">
+                        <td>${this._escAts(c.Proveedor)}<br><small style="opacity:0.6;">${this._escAts(c.Documento)}</small></td>
                         <td>${c.Comprobante}</td>
                         <td>$${c.BaseImponible.toFixed(2)}</td>
                         <td>$${c.IVA.toFixed(2)}</td>
@@ -269,11 +284,17 @@ const ReportesModule = {
 
         try {
             Swal.fire({ title: 'Generando archivo del ATS...', text: 'Empaquetando XML en el ZIP.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            const res = await api.post(`/ats/${anio}/${mes}/generar`, { sedeId: this.getSedeId() });
+            const incluirVentasElectronicas = !!document.getElementById('atsIncluirElec')?.checked;
+            const res = await api.post(`/ats/${anio}/${mes}/generar`, { sedeId: this.getSedeId(), incluirVentasElectronicas });
             Swal.close();
 
             this.ultimoATS = res.data;
+            this.atsMostrarAvisos(res.data.avisos);
             document.getElementById('atsResultFilename').textContent = res.data.filename;
+            const modo = document.getElementById('atsResultModo');
+            if (modo) modo.textContent = res.data.incluirVentasElectronicas
+                ? 'Ventas electrónicas INCLUIDAS (solo si su contador lo pidió).'
+                : 'Ventas electrónicas excluidas (lo normal: el SRI ya las tiene).';
             document.getElementById('atsResultCard').classList.remove('hidden');
             document.getElementById('atsResultCard').scrollIntoView({ behavior: 'smooth' });
             window.Toast.fire({ icon: 'success', title: 'Archivo del ATS generado' });

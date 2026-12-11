@@ -153,7 +153,9 @@
     <div id="tabATS" class="hidden panel-neo">
         <h3 style="margin-top:0; color:var(--hotel-blue); font-weight:900;"><i class="fas fa-file-export"></i> ANEXO TRANSACCIONAL SIMPLIFICADO (ATS)</h3>
         <p style="color:#718096; font-size:0.8rem; margin-bottom:20px;">
-            Genera el XML mensual (Ventas: Facturas + Notas de Crédito + Notas de Débito autorizadas · Compras registradas) para subir manualmente en el portal del SRI o DIMM Formularios.
+            Genera el XML mensual (Ventas: Facturas + Notas de Crédito + Notas de Débito autorizadas · Compras registradas) para subir manualmente en el portal del SRI (Anexos → ATS).
+            Las ventas con comprobante <b>electrónico</b> no se reportan porque el SRI ya las tiene: si todo lo que vende es electrónico, el total de ventas sale en 0.00 (así lo acepta el SRI).
+            El archivo se arma por RUC: si varias sedes comparten RUC, van en un solo ATS.
         </p>
 
         <div style="display:flex; gap:15px; align-items:flex-end; margin-bottom: 20px;">
@@ -171,7 +173,12 @@
                 </select>
             </div>
             <button type="button" class="btn-neo" onclick="ReportesModule.atsPreview()"><i class="fas fa-eye"></i> VISTA PREVIA</button>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700; color:#5a6b7d; padding-bottom:12px; cursor:pointer;" title="Normalmente NO se reportan. Márquelo solo si su contador lo pide.">
+                <input type="checkbox" id="atsIncluirElec"> Incluir también las ventas con comprobante electrónico
+            </label>
         </div>
+
+        <div id="atsAvisos" class="hidden" style="background:#fff7e6; border:1px solid #f5d08a; border-radius:14px; padding:12px 18px; margin-bottom:20px; font-size:0.8rem; color:#8a5a00;"></div>
 
         <div id="atsPreviewCard" class="hidden">
             <div id="atsResumen" style="background: var(--hotel-bg); border-radius:20px; padding:20px; margin-bottom:20px; box-shadow: inset 4px 4px 10px var(--hotel-shadow-dark), inset -4px -4px 10px var(--hotel-shadow-light); display:flex; gap:35px;">
@@ -183,8 +190,8 @@
 
             <h4 style="color:var(--hotel-blue); font-weight:900; font-size:0.85rem;"><i class="fas fa-arrow-up"></i> VENTAS AGRUPADAS</h4>
             <table class="tabla-neo">
-                <thead><tr><th>Cliente</th><th>Tipo</th><th>Nro. Comprobantes</th><th>Base Gravada</th><th>IVA</th></tr></thead>
-                <tbody id="atsTablaVentas"><tr><td colspan="5" style="text-align:center; opacity:0.5;">Sin ventas.</td></tr></tbody>
+                <thead><tr><th>Cliente</th><th>Tipo</th><th>Nro. Comprobantes</th><th>Base 0 %</th><th>Base Gravada</th><th>No objeto / Exento</th><th>IVA</th></tr></thead>
+                <tbody id="atsTablaVentas"><tr><td colspan="7" style="text-align:center; opacity:0.5;">Sin ventas.</td></tr></tbody>
             </table>
 
             <h4 style="color:var(--hotel-blue); font-weight:900; font-size:0.85rem; margin-top:20px;"><i class="fas fa-arrow-down"></i> COMPRAS</h4>
@@ -198,6 +205,7 @@
 
         <div id="atsResultCard" class="hidden" style="background: var(--hotel-bg); border-radius:20px; padding:25px; margin-top:20px; box-shadow: 8px 8px 16px var(--hotel-shadow-dark), -8px -8px 16px var(--hotel-shadow-light); text-align:center;">
             <p style="font-weight:900; color:var(--hotel-success); margin-bottom:15px;"><i class="fas fa-check-circle"></i> Archivo del ATS generado: <span id="atsResultFilename"></span></p>
+            <p id="atsResultModo" style="font-size:0.78rem; opacity:0.7; margin:-8px 0 15px;"></p>
             <div style="display:flex; gap:15px; justify-content:center;">
                 <button type="button" class="btn-neo" onclick="ReportesModule.atsVerXml()"><i class="fas fa-code"></i> VER XML</button>
                 <button type="button" class="btn-neo btn-primary" style="background:#5c6bc0;" onclick="ReportesModule.atsDescargar()"><i class="fas fa-file-download"></i> DESCARGAR ZIP</button>
