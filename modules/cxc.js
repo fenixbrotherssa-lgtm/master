@@ -151,7 +151,7 @@ const CxcModule = {
 
     async tab(t) {
         this.vista = t;
-        document.querySelectorAll('.cxc-tab').forEach(b => { b.style.color = b.dataset.tab === t ? '#1a365d' : '#718096'; b.style.fontWeight = b.dataset.tab === t ? '900' : '700'; });
+        document.querySelectorAll('.cxc-tab').forEach(b => { b.classList.toggle('activa', b.dataset.tab === t); b.style.color = b.dataset.tab === t ? '' : '#718096'; });
         const root = document.getElementById('cxc-root');
         if (!root) return;
         try {

@@ -2730,7 +2730,7 @@
  "Mantenimiento": "维修",
  "MANTENIMIENTO": "维修",
  "Manual": "手动",
- "MANUAL": "手动",
+ "MANUAL": "手册",
  "Manuales": "手动",
  "Mar": "3月",
  "Marca": "品牌",
@@ -6279,5 +6279,6 @@
  "El movimiento es de otra sede.": "该流水属于其他门店。",
  "Folio inválido.": "无效的账单。",
  "La fecha no puede ser futura.": "日期不能是将来日期。",
- "El folio tiene saldo pasado a cuentas por cobrar: anule primero esa cuenta en Cuentas por cobrar.": "该账单已有余额转入应收账款：请先在应收账款中作废该账户。"
+ "El folio tiene saldo pasado a cuentas por cobrar: anule primero esa cuenta en Cuentas por cobrar.": "该账单已有余额转入应收账款：请先在应收账款中作废该账户。",
+ "Manual de usuario · paso a paso": "用户手册 · 分步说明"
 }

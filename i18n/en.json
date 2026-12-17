@@ -6279,5 +6279,6 @@
  "El movimiento es de otra sede.": "The transaction belongs to another branch.",
  "Folio inválido.": "Invalid folio.",
  "La fecha no puede ser futura.": "The date cannot be in the future.",
- "El folio tiene saldo pasado a cuentas por cobrar: anule primero esa cuenta en Cuentas por cobrar.": "The folio has a balance moved to accounts receivable: void that account in Accounts receivable first."
+ "El folio tiene saldo pasado a cuentas por cobrar: anule primero esa cuenta en Cuentas por cobrar.": "The folio has a balance moved to accounts receivable: void that account in Accounts receivable first.",
+ "Manual de usuario · paso a paso": "User manual · step by step"
 }
