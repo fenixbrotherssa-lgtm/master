@@ -1,4 +1,5 @@
 const api = require('./api');
+require('./recibos');   // window.Recibos: recibo de pago (2.5.0)
 const { generarYAbrirComprobante, adjuntarComprobante: subirComprobante } = require('./comprobanteEgresoPrint');
 
 const CajaModule = {
@@ -163,10 +164,13 @@ const CajaModule = {
                 ? `<span style="font-size:0.65rem; font-weight:bold; color:#718096;" title="Periodo cerrado"><i class="fas fa-lock"></i></span>`
                 : `<button type="button" class="btn-neo" style="padding:6px 10px; color:var(--hotel-danger);" title="${recIdMov ? 'Anular check-in completo' : 'Eliminar movimiento mal elaborado'}" onclick="CajaModule.solicitarAnulacion(${m.MovimientoID}, ${recIdMov})"><i class="fas fa-trash-alt"></i></button>`;
 
-            const botonesEgreso = m.TipoMovimiento === 'Egreso' ? `
+            // 2.5.0: recibo de pago (reimpresión) de cualquier ingreso
+            const btnRecibo = m.TipoMovimiento === 'Ingreso'
+                ? `<button type="button" class="btn-neo" style="padding:6px 10px; color:#1a365d;" title="Imprimir recibo N° ${m.MovimientoID}" onclick="window.Recibos.recibo(${m.MovimientoID})"><i class="fas fa-receipt"></i></button>` : '';
+            const botonesEgreso = btnRecibo + (m.TipoMovimiento === 'Egreso' ? `
                 <button type="button" class="btn-neo" style="padding:6px 10px; color:var(--hotel-blue);" title="Generar comprobante de egreso (PDF, se guarda)" onclick="CajaModule.generarComprobante(${m.MovimientoID})"><i class="fas fa-file-pdf"></i></button>
                 <button type="button" class="btn-neo" style="padding:6px 10px; color:#8e44ad;" title="Adjuntar factura real u otro respaldo" onclick="CajaModule.adjuntarComprobante(${m.MovimientoID})"><i class="fas fa-paperclip"></i></button>
-            ` : '';
+            ` : '');
 
             return `
             <tr>
@@ -917,12 +921,13 @@ const CajaModule = {
                         ? '<i class="fas fa-lock" style="color:#718096;" title="Periodo cerrado"></i>'
                         : `<button type="button" class="btn-neo" style="padding:5px 9px; color:var(--hotel-danger);" title="${recId ? 'Anular check-in completo' : 'Anular'}" onclick="CajaModule.anularDesdeMonitor(${cajaId}, ${m.MovimientoID}, ${recId})"><i class="fas fa-trash-alt"></i></button>`;
                     const color = m.TipoMovimiento === 'Ingreso' ? 'var(--hotel-success)' : 'var(--hotel-danger)';
+                    const btnRec = m.TipoMovimiento === 'Ingreso' ? `<button type="button" class="btn-neo" style="padding:5px 9px; color:#1a365d;" title="Imprimir recibo" onclick="window.Recibos.recibo(${m.MovimientoID})"><i class="fas fa-receipt"></i></button> ` : '';
                     return `<tr>
                         <td style="font-size:0.72rem; color:#718096;">${m.FechaMovFmt || ''}</td>
                         <td style="font-weight:700;">${m.TipoMovimiento}${recId ? ' <span style=\"font-size:0.6rem; color:var(--hotel-danger);\">(CHECK-IN)</span>' : ''}</td>
                         <td>${m.Metodo || 'EFECTIVO'}</td>
                         <td style="text-align:right; font-weight:800; color:${color};">${m.TipoMovimiento === 'Ingreso' ? '+' : '-'}$${parseFloat(m.Monto).toFixed(2)}</td>
-                        <td style="text-align:center;">${btn}</td>
+                        <td style="text-align:center; white-space:nowrap;">${btnRec}${btn}</td>
                     </tr>`;
                 }).join('');
             } catch (e) { /* refresco silencioso */ }

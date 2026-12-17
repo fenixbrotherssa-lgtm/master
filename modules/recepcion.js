@@ -2,6 +2,8 @@ const api = require('./api');
 const AnticiposReserva = require('./anticiposReserva');   // anticipo de reserva = dinero en caja (2.2.0)
 const { marcarBuscando } = require('./uiLoading');
 const pt  = require('./printTicket');
+const Recibos = require('./recibos');
+require('./cxc');   // window.CxC: pasar el saldo del folio a cuentas por cobrar (2.5.0)   // recibos de pago, estado de cuenta, estado de habitaciones, movimiento diario (2.5.0)
 
 const RecepcionModule = {
     habitacionesCache: [],
@@ -982,7 +984,7 @@ const RecepcionModule = {
             }
 
             if (res.data.success) {
-                await Swal.fire({ icon: 'success', title: 'VENTA PROCESADA', text: 'Stock y saldos actualizados correctamente.' });
+                await Recibos.ofrecer(res.data.movimientoId, { icon: 'success', title: 'VENTA PROCESADA', text: 'Stock y saldos actualizados correctamente.' });
                 this.carritoPOS = [];
                 this.renderCarrito();
                 if (voucherInput) voucherInput.value = '';
@@ -1203,16 +1205,24 @@ const RecepcionModule = {
         let htmlAbonos = '';
         this.folioActual.abonos.forEach(a => {
             const m = parseFloat(a.Monto) || 0;   // las devoluciones al huésped llegan en negativo
-            htmlAbonos += `<tr><td>${a.Observacion}</td><td class="text-right ${m < 0 ? 'text-danger' : 'text-success'}">${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(2)}</td></tr>`;
+            const btnRec = a.MovimientoID ? ` <button type="button" title="Imprimir recibo N° ${a.MovimientoID}" onclick="window.Recibos.recibo(${a.MovimientoID})" style="border:none;background:none;cursor:pointer;color:#1a365d;padding:0 4px;"><i class="fas fa-receipt"></i></button>` : '';
+            htmlAbonos += `<tr><td>${a.Observacion}${btnRec}</td><td class="text-right ${m < 0 ? 'text-danger' : 'text-success'}">${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(2)}</td></tr>`;
             totalAbonos += m;
         });
 
         // Estadía cobrada antes del sistema (check-in de migración): el servidor la guarda en PagadoFuera.
+        // 2.5.0: dentro de PagadoFuera también está lo pasado a cuentas por cobrar (empresa o huésped)
         const pagadoFuera = parseFloat(this.folioActual.pagadoFuera) || 0;
-        if (pagadoFuera > 0) {
-            htmlAbonos = `<tr><td><i class="fas fa-history"></i> Pagado antes del sistema (migración)</td><td class="text-right text-success">+$${pagadoFuera.toFixed(2)}</td></tr>` + htmlAbonos;
-            totalAbonos += pagadoFuera;
+        const cxcFolio = this.folioActual.cxc || [];
+        const enCxc = cxcFolio.reduce((t, x) => t + (Number(x.Monto) || 0), 0);
+        const migracion = Math.max(pagadoFuera - enCxc, 0);
+        if (migracion > 0.005) {
+            htmlAbonos = `<tr><td><i class="fas fa-history"></i> Pagado antes del sistema (migración)</td><td class="text-right text-success">+$${migracion.toFixed(2)}</td></tr>` + htmlAbonos;
         }
+        cxcFolio.forEach(x => {
+            htmlAbonos += `<tr><td><i class="fas fa-file-invoice-dollar" style="color:#805ad5;"></i> Pasado a cuentas por cobrar N° ${x.CxcID}${x.Empresa ? ' — ' + x.Empresa : ' — huésped'} (${x.Emision})</td><td class="text-right" style="color:#805ad5;">+$${Number(x.Monto).toFixed(2)}</td></tr>`;
+        });
+        if (pagadoFuera > 0) totalAbonos += pagadoFuera;
 
         if (!this.folioActual.abonos.length && pagadoFuera === 0) {
             htmlAbonos = `<tr><td colspan="2" class="text-center" style="opacity:0.5;">No hay pagos registrados</td></tr>`;
@@ -1664,7 +1674,8 @@ const RecepcionModule = {
                 const res = await api.post('/recepcion/abono', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
 
                 if (res.data.success) {
-                    window.Toast.fire({ icon: 'success', title: 'ABONO REGISTRADO' });
+                    await Recibos.ofrecer(res.data.movimientoId, { icon: 'success', title: 'ABONO REGISTRADO',
+                        text: res.data.saldo != null ? `Saldo pendiente: $${Math.max(Number(res.data.saldo) || 0, 0).toFixed(2)}` : '' });
                     // Recargar el estado de cuenta y mantener la ventana abierta
                     await this.abrirFolioCheckout(this.habSeleccionada);
                 }
@@ -2199,7 +2210,7 @@ const RecepcionModule = {
                             ? `Ingreso registrado: ${res.data.fechaEntradaFmt}`
                             : 'La habitación ha sido ocupada.';
                         const txtAnt = res.data.anticipoAplicado > 0 ? ` · Anticipo de la reserva aplicado: $${Number(res.data.anticipoAplicado).toFixed(2)}` : '';
-                        await Swal.fire({ title: 'INGRESO EXITOSO', text: txtIngreso + txtAnt, icon: 'success' });
+                        await Recibos.ofrecer(res.data.movimientoId, { title: 'INGRESO EXITOSO', text: txtIngreso + txtAnt, icon: 'success' });
 
                         // Cerradura inteligente: el código se genera fire-and-forget en el
                         // check-in, así que reintentamos un par de veces antes de mostrarlo.
@@ -2343,6 +2354,8 @@ const RecepcionModule = {
 
                         this.cerrarModalCheckout();
                         await this.cargarRack();
+                        if (res.data.movimientoId) await Recibos.ofrecer(res.data.movimientoId, { icon: 'info', title: 'RECIBO DEL PAGO FINAL',
+                            text: '¿Desea imprimir el recibo del pago de salida?', confirmButtonText: 'NO, GRACIAS' });
                     }
                 } catch (err) {
                     const msg = err.response?.data?.error || "Error al procesar Check-Out";
@@ -2352,7 +2365,21 @@ const RecepcionModule = {
         }
     },
 
-    cerrarModal() { document.getElementById('modalCheckIn').classList.add('hidden'); }
+    cerrarModal() { document.getElementById('modalCheckIn').classList.add('hidden'); },
+
+    // 2.5.0: estado de cuenta del folio abierto en pantalla, estado de habitaciones y movimiento diario
+    imprimirEstadoCuenta() {
+        const id = this.folioActual && this.folioActual.recepcion && this.folioActual.recepcion.RecepcionID;
+        if (id) Recibos.estadoCuenta(id);
+    },
+    imprimirHabitaciones() { Recibos.habitaciones(); },
+    async pasarACuentasPorCobrar() {
+        const id = this.folioActual && this.folioActual.recepcion && this.folioActual.recepcion.RecepcionID;
+        if (!id || !window.CxC) return;
+        const r = await window.CxC.pasarDesdeFolio(id);
+        if (r) { await this.abrirFolioCheckout(this.habSeleccionada); this.cargarRack(); }
+    },
+    imprimirDiario() { Recibos.diario(); }
 };
 
 module.exports = RecepcionModule;

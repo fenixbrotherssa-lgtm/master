@@ -186,6 +186,8 @@
                 <small class="label-hint">OCUPACIÓN</small>
                 <div id="pct-ocupacion" style="font-weight: 900; font-size: 1.2rem; color: var(--hotel-blue);">0%</div>
             </div>
+            <button class="btn-neo" onclick="RecepcionModule.imprimirHabitaciones()" title="Imprimir el estado de las habitaciones"><i class="fas fa-print"></i> HABITACIONES</button>
+            <button class="btn-neo" onclick="RecepcionModule.imprimirDiario()" title="Imprimir el movimiento del día"><i class="fas fa-clipboard-list"></i> MOVIMIENTO DIARIO</button>
             <button class="btn-neo" onclick="RecepcionModule.cargarRack()"><i class="fas fa-sync-alt"></i> ACTUALIZAR</button>
         </div>
 
@@ -523,6 +525,12 @@
                         </button>
                         <button type="button" class="btn-neo" id="btn-extender-estadia" style="width: 100%; justify-content: center; font-size:0.85rem; color: var(--hotel-blue); margin-top:10px; display:none;" onclick="RecepcionModule.extenderEstadia()">
                             <i class="fas fa-calendar-plus"></i> EXTENDER ESTADÍA
+                        </button>
+                        <button type="button" class="btn-neo" id="btn-estado-cuenta" style="width: 100%; justify-content: center; font-size:0.85rem; color: #1a365d; margin-top:10px;" onclick="RecepcionModule.imprimirEstadoCuenta()">
+                            <i class="fas fa-file-invoice"></i> IMPRIMIR ESTADO DE CUENTA
+                        </button>
+                        <button type="button" class="btn-neo" id="btn-cxc-folio" style="width: 100%; justify-content: center; font-size:0.85rem; color: #805ad5; margin-top:10px;" onclick="RecepcionModule.pasarACuentasPorCobrar()">
+                            <i class="fas fa-file-invoice-dollar"></i> CUENTA POR COBRAR / EMPRESA
                         </button>
                         <div id="out-extensiones" style="display:none; margin-top:12px; text-align:left; font-size:0.75rem; color:#4a5568;"></div>
                         <div id="out-desayunos" style="display:none; margin-top:12px; text-align:left; font-size:0.75rem; color:#4a5568;"></div>

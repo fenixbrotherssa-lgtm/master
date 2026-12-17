@@ -1,4 +1,6 @@
 const api = require('./api');
+const Recibos = require('./recibos');   // recibo de pago (2.5.0)
+require('./cxc');                        // window.CxC: pasar la deuda a cuentas por cobrar (2.5.0)
 const { generarYAbrirComprobante, adjuntarComprobante: subirComprobante } = require('./comprobanteEgresoPrint');
 
 const ReportesModule = {
@@ -655,6 +657,10 @@ const ReportesModule = {
                                 onclick="ReportesModule.cobrarDeuda(${d.RecepcionID}, ${saldo})">
                             <i class="fas fa-hand-holding-usd"></i> COBRAR
                         </button>
+                        <button class="btn-neo" style="padding:5px 10px; font-size:0.7rem; background:#805ad5; color:white; border:none;" title="Pasar a cuentas por cobrar (empresa o huésped)"
+                                onclick="window.CxC.pasarDesdeFolio(${d.RecepcionID}).then(r => { if (r) ReportesModule.cargarDeudores(); })">
+                            <i class="fas fa-file-invoice-dollar"></i> A CUENTAS POR COBRAR
+                        </button>
                     </td>
                 </tr>`;
             }).join('');
@@ -730,7 +736,8 @@ const ReportesModule = {
                 const res = await api.post('/recepcion/abono', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
                 
                 if (res.data.success) {
-                    window.Toast.fire({ icon: 'success', title: 'DEUDA COBRADA' });
+                    await Recibos.ofrecer(res.data.movimientoId, { icon: 'success', title: 'DEUDA COBRADA',
+                        text: res.data.saldo != null ? `Saldo pendiente: $${Math.max(Number(res.data.saldo) || 0, 0).toFixed(2)}` : '' });
                     await this.cargarDashboard();
                     await this.cargarDeudores();
                 }
