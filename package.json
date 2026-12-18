@@ -1,6 +1,6 @@
 {
   "name": "masterhotel-frontend",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Terminal de Escritorio MasterHotel",
   "main": "main.js",
   "scripts": {

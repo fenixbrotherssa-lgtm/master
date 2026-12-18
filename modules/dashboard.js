@@ -77,7 +77,8 @@ const DashboardModule = {
             #aviso-sistema>div{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fffbea;border:1px solid #f6e05e;border-radius:14px;padding:12px 16px;color:#744210;font-weight:700;font-size:.85rem}
             #aviso-sistema button{border:none;border-radius:10px;padding:8px 14px;background:#1a365d;color:#fff;font-weight:900;font-size:.72rem;cursor:pointer;white-space:nowrap}</style>`
             + avisos.map(a => `<div>${a}</div>`).join('');
-        panel.parentElement.insertBefore(div, panel);
+        // Encima de .dash-main (fila flex): dentro de ella el aviso se volvía una columna y apretaba las tarjetas
+        const main = panel.parentElement; (main.parentElement || main).insertBefore(div, main.parentElement ? main : panel);
     },
 
     async actualizarEscritorio() {
