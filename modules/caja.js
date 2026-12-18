@@ -25,8 +25,8 @@ const CajaModule = {
         const haceUnaSemana = new Date();
         haceUnaSemana.setDate(hoy.getDate() - 7);
 
-        const hoyStr = hoy.toISOString().split('T')[0];
-        const inicioStr = haceUnaSemana.toISOString().split('T')[0];
+        const hoyStr = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        const inicioStr = new Date(haceUnaSemana.getTime() - haceUnaSemana.getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
         if(document.getElementById('f-inicio')) document.getElementById('f-inicio').value = inicioStr;
         if(document.getElementById('f-fin')) document.getElementById('f-fin').value = hoyStr;

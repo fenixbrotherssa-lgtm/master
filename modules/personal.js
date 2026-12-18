@@ -599,7 +599,7 @@ const PersonalModule = {
                     <option value="VISTO_BUENO">Visto bueno / causa justa (sin indemnización/desahucio)</option>
                 </select>
                 <label style="font-size:.75rem; font-weight:800; display:block; text-align:left;">Fecha de salida</label>
-                <input id="lq-fecha" type="date" class="swal2-input" style="width:100%; margin:4px 0;" value="${new Date().toISOString().substring(0,10)}">
+                <input id="lq-fecha" type="date" class="swal2-input" style="width:100%; margin:4px 0;" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().substring(0,10)}">
                 <p style="font-size:.7rem; color:#718096; text-align:left; margin-top:10px;">
                     El siguiente paso calcula décimos/vacaciones/fondo de reserva proporcionales — podrás ajustar cada valor antes de confirmar.
                 </p>

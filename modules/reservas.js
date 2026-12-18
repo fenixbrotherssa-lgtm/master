@@ -9,8 +9,8 @@ const ReservasModule = {
         window.ReservasModule = this;
         this._sedeId = localStorage.getItem('currentSedeId') || App.user?.SedeID || 1;
 
-        const hoy  = new Date().toISOString().split('T')[0];
-        const mas30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+        const hoy  = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        const mas30 = new Date(Date.now() + 30 * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
         const desdeEl = document.getElementById('rv-desde');
         const hastaEl = document.getElementById('rv-hasta');
         if (desdeEl) desdeEl.value = hoy;
@@ -46,7 +46,7 @@ const ReservasModule = {
     },
 
     _actualizarStats(reservas) {
-        const hoy = new Date().toISOString().split('T')[0];
+        const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
         const pendientes  = reservas.filter(r => r.Estado === 'PENDIENTE').length;
         const confirmadas = reservas.filter(r => r.Estado === 'CONFIRMADA').length;
         const hoyCount    = reservas.filter(r => (r.FechaLlegada || '').split('T')[0] === hoy).length;
@@ -194,8 +194,8 @@ const ReservasModule = {
 
     async _cargarTipos() {
         try {
-            const hoy = new Date().toISOString().split('T')[0];
-            const man = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+            const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            const man = new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
             const res = await api.get(`/reservas/disponibilidad/${this._sedeId}?desde=${hoy}&hasta=${man}`);
             this._tipos = res.data.tipos || [];
         } catch (_) { this._tipos = []; }
@@ -208,8 +208,8 @@ const ReservasModule = {
                 ? this._tipos.map(t => `<option value="${t.TipoID}">${t.Descripcion} — $${t.PrecioBase}</option>`).join('')
                 : '<option value="">Sin tipos disponibles</option>';
         }
-        const hoy  = new Date().toISOString().split('T')[0];
-        const man  = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        const hoy  = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        const man  = new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
         const ll = document.getElementById('rv-form-llegada');
         const sal = document.getElementById('rv-form-salida');
         if (ll)  ll.value  = hoy;

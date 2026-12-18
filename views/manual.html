@@ -62,6 +62,9 @@
 .mn-portada h1 { font-size: 2.6rem; color: #1a365d; margin: 0; }
 .mn-portada h2 { color: #c5a059; font-weight: 600; }
 .mn-print .mn-main { padding: 0 30px; }
+.mn-idioma { display: flex; align-items: center; gap: 7px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 10px; color: #64748b; font-size: 13px; }
+.mn-idioma select { border: none; background: none; font-weight: 700; color: #1a365d; outline: none; cursor: pointer; }
+.mn-legal { margin-top: 10px; font-size: 12px; color: #94a3b8; font-style: italic; }
 @media print {
     .mn-mod { break-inside: avoid-page; border: none; padding: 10px 0; }
     .mn-shot img { max-height: 10cm; width: auto; max-width: 100%; margin: 0 auto; }
@@ -70,20 +73,15 @@
 
 <div class="mn-wrap" data-no-traducir>
     <div class="mn-top">
-        <button class="btn-neo btn-back" onclick="App.renderView('dashboard', 'viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button>
-        <h1><i class="fas fa-book-open"></i> Manual de usuario <small id="mn-version"></small></h1>
-        <button class="mn-btn" onclick="ManualModule.imprimir()"><i class="fas fa-print"></i> IMPRIMIR / PDF</button>
+        <button class="btn-neo btn-back" id="mn-back" onclick="App.renderView('dashboard', 'viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button>
+        <h1><i class="fas fa-book-open"></i> <span id="mn-titulo">Manual de usuario</span> <small id="mn-version"></small></h1>
+        <label class="mn-idioma" id="mn-idioma-lbl" title="Idioma del manual"><i class="fas fa-globe"></i><select id="mn-idioma"></select></label>
+        <button class="mn-btn" onclick="ManualModule.imprimir()"><i class="fas fa-print"></i> <span id="mn-imprimir-txt">IMPRIMIR / PDF</span></button>
     </div>
-    <div class="mn-about">
-        <b>MasterHotel (SystemCore Hotel)</b> es el sistema de gestión hotelera de <b>CasRodsoft Development</b> para el Ecuador:
-        recepción, reservas, caja, restaurante, inventario con costos reales, facturación electrónica SRI, cuentas por cobrar,
-        indicadores, contabilidad y app móvil, para una o varias sedes. Este manual explica cada pantalla tal como la ves.
-        Usa el buscador para encontrar un tema (por ejemplo <b>abono</b>, <b>factura</b> o <b>no-show</b>) y el botón
-        <b>Abrir pantalla</b> para ir directo al módulo.
-    </div>
+    <div class="mn-about" id="mn-about"></div>
     <div class="mn-shell">
         <nav class="mn-nav">
-            <div class="mn-search"><i class="fas fa-search"></i><input type="search" placeholder="Buscar en el manual..." autocomplete="off" oninput="ManualModule.filtrar(this.value)"></div>
+            <div class="mn-search"><i class="fas fa-search"></i><input type="search" id="mn-buscar" placeholder="Buscar en el manual..." autocomplete="off" oninput="ManualModule.filtrar(this.value)"></div>
             <div id="mn-toc"></div>
         </nav>
         <main class="mn-main" id="mn-main"></main>

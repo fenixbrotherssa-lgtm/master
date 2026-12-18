@@ -318,7 +318,7 @@ const RecepcionModule = {
             ).length;
 
         // 3. ¿Cuántas reservas tenemos programadas para llegar HOY de esta categoría?
-        const hoyStr = new Date().toISOString().slice(0, 10);
+        const hoyStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const reservasPendientes = this.reservasCache.filter(r =>
             (r.Estado === 'PENDIENTE' || r.Estado === 'CONFIRMADA') &&
             (r.FechaLlegada || '').slice(0, 10) === hoyStr &&
@@ -1739,7 +1739,7 @@ const RecepcionModule = {
         const cont = document.getElementById('reservas-lista');
         if (!cont) return;
 
-        const hoyStr = new Date().toISOString().slice(0, 10);
+        const hoyStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const activos = this.reservasCache.filter(r => r.Estado === 'PENDIENTE' || r.Estado === 'CONFIRMADA');
         let lista;
 
@@ -2001,7 +2001,7 @@ const RecepcionModule = {
 
         const hoy = new Date();
         const manana = new Date(); manana.setDate(manana.getDate() + 1);
-        const fmt = (d) => d.toISOString().slice(0, 10);
+        const fmt = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
         const inLleg = document.getElementById('nr-llegada');
         const inSal = document.getElementById('nr-salida');

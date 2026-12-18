@@ -92,7 +92,7 @@ const ReportesModule = {
     initConsolidado() {
         const inDesde = document.getElementById('conDesde');
         const inHasta = document.getElementById('conHasta');
-        if (inHasta && !inHasta.value) inHasta.value = new Date().toISOString().substring(0, 10);
+        if (inHasta && !inHasta.value) inHasta.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().substring(0, 10);
         if (inDesde && !inDesde.value) inDesde.value = `${new Date().getFullYear()}-01-01`;
     },
 

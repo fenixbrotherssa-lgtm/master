@@ -9,7 +9,7 @@ const AuditoriaModule = {
     },
 
     setFechasHoy() {
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const inicio = document.getElementById('audit-fecha-inicio');
         const fin    = document.getElementById('audit-fecha-fin');
         if (inicio) inicio.value = hoy;

@@ -890,7 +890,7 @@ const RestauranteModule = {
     },
 
     async abrirPropinasDia() {
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         await Swal.fire({
             title: 'Propinas del día',
             width: 640,

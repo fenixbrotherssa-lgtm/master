@@ -129,7 +129,7 @@ const DashboardModule = {
                 const elOcup = document.getElementById('wg-ocupacion');
                 if (elOcup) elOcup.textContent = `${pct}%`;
 
-                const hoyStr = new Date().toISOString().split('T')[0];
+                const hoyStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
                 const salidas = habitaciones.filter(h =>
                     h.Estado === 'OCUPADA' && h.FechaSalidaProgramada &&
                     h.FechaSalidaProgramada.slice(0, 10) === hoyStr
@@ -150,8 +150,8 @@ const DashboardModule = {
 
         try {
             const sedeId = localStorage.getItem('currentSedeId') || App.user?.SedeID;
-            const hoy  = new Date().toISOString().split('T')[0];
-            const en30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+            const hoy  = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            const en30 = new Date(Date.now() + 30 * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
             const res = await api.get(`/reservas/lista/${sedeId}?estado=PENDIENTE&desde=${hoy}&hasta=${en30}`);
             const pendientes = res.data.reservas || [];
