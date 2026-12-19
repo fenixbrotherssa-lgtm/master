@@ -1,7 +1,13 @@
 ﻿const fs = require('fs');
 const path = require('path');
 const api = require('./modules/api');
+require('./modules/telefonoWA');  // validación en vivo del WhatsApp del huésped (cualquier país, 2.4.0)
+require('./modules/metodosPago'); // llena los <select data-metodos-pago> con los métodos de la sede
+const Permisos = require('./modules/permisos'); // permisos por módulo del usuario (roles)
+const AvisoPersonal = require('./modules/avisoPersonal'); // aviso del administrador al personal (= on-premise 2.4.1)
 const { io } = require('socket.io-client');
+// SaaS: sesión del hotel, archivos por hotel, licencia, versión, panel de soporte (window.SaaS)
+require('./modules/saas');
 
 const App = {
     user: JSON.parse(localStorage.getItem('user')) || null,
@@ -25,6 +31,10 @@ const App = {
 
     async init() {
         console.log("SystemCore: Iniciando...");
+        // Versión mínima exigida por el servidor (bloquea si ya no es compatible)
+        if (window.SaaS && !(await SaaS.revisarVersion())) return;
+        // Sesión de una versión anterior sin datos del hotel: volver a iniciar sesión
+        if (this.user && window.SaaS && !SaaS.hotel()) { this.clearSession(); return; }
         if (!this.user) {
             this.renderView('login', 'app-root');
         } else {
@@ -42,8 +52,10 @@ const App = {
             : 'http://localhost:4000';
         const sedeId = localStorage.getItem('currentSedeId') || (this.user ? this.user.SedeID : '');
 
+        // SaaS: el servidor solo acepta sockets autenticados y decide la sala (t<hotel>:sede_<id>).
+        // auth como función: cada reconexión usa el token vigente (se renueva cada hora).
         window.socket = io(baseUrl, {
-            query: { sedeId },
+            auth: (cb) => cb({ token: localStorage.getItem('token'), sedeId }),
             transports: ['websocket'],
             reconnectionDelay: 3000,
             reconnectionAttempts: Infinity
@@ -246,6 +258,7 @@ const App = {
             const newSedeId = e.target.value;
             localStorage.setItem('currentSedeId', newSedeId);
             this.cargarSedeNombre();
+            AvisoPersonal.mostrar();
             if (callback) callback(newSedeId);
         };
     },
@@ -259,6 +272,10 @@ const App = {
             this.conectarSocket();
         }
 
+        // Una sola cabecera: la barra del sistema (con su versión) reemplaza la franja del login
+        const cabeceraLogin = document.getElementById('main-header');
+        if (cabeceraLogin) cabeceraLogin.remove();
+
         document.getElementById('app-root').innerHTML = `
             <div class="app-wrapper" style="display:flex; height:100vh; background:#e0e0e4; font-family: 'Segoe UI', sans-serif; overflow:hidden;">
                 <main style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
@@ -266,6 +283,7 @@ const App = {
                         <div style="display:flex; align-items:center; gap:15px;">
                             <h2 style="color:#2c3e50; letter-spacing:3px; font-size:1.2rem; margin:0; font-weight:900;">
                                 MASTERHOTEL <span style="color:#007bff; font-weight:300;">| CORE</span>
+                                <small id="mh-version-top" class="notranslate" style="color:#718096; font-size:0.65rem; font-weight:700; letter-spacing:1px; margin-left:6px;">${window.AppConfig && AppConfig.version ? 'v' + AppConfig.version : ''}</small>
                             </h2>
                         </div>
                         <div style="display:flex; align-items:center; gap:25px;">
@@ -274,13 +292,18 @@ const App = {
                                     ${this.user && this.user.NombreFull ? this.user.NombreFull.toUpperCase() : 'USUARIO'}
                                 </p>
                                 <small style="color:#27ae60; font-size:0.7rem; font-weight:bold; text-transform:uppercase;">
-                                    ${this.isSuperAdmin() ? 'ADMINISTRADOR GENERAL' : 'COLABORADOR'}
+                                    ${this.user && this.user.Soporte ? '<span style="color:#c0392b">SOPORTE CASRODSOFT</span>' : (this.isSuperAdmin() ? 'ADMINISTRADOR GENERAL' : 'COLABORADOR')}${window.SaaS && SaaS.hotel() ? ' · ' + SaaS.hotel().nombre : ''}
                                 </small>
                             </div>
                             <div style="display:flex; align-items:center; gap:6px;" title="Estado de conexión con el servidor">
                                 <span id="socket-status-indicator" style="width:10px; height:10px; border-radius:50%; background:#27ae60; display:inline-block; box-shadow:0 0 6px rgba(39,174,96,0.6); transition:background 0.3s;"></span>
                                 <span style="font-size:0.65rem; color:#718096; font-weight:700;">SERVIDOR</span>
                             </div>
+                            ${this.isSuperAdmin() ? `<button type="button" onclick="window.AvisoPersonal && AvisoPersonal.editar()" title="Aviso al personal (cuadro de diálogo al entrar)"
+                                style="background:#e0e0e4; color:#c5a059; border:none; padding:10px 14px; border-radius:15px; cursor:pointer; font-size:1rem; box-shadow: 4px 4px 8px #bebebe, -4px -4px 8px #ffffff;">
+                                <i class="fas fa-bullhorn"></i>
+                            </button>` : ''}
+                            ${window.Idioma ? Idioma.botonHTML('background:#e0e0e4; color:#007bff; border:none; padding:10px 14px; border-radius:15px; cursor:pointer; font-size:.8rem; font-weight:800; box-shadow: 4px 4px 8px #bebebe, -4px -4px 8px #ffffff;') : ''}
                             <button id="btn-alertas-toggle" type="button" onclick="window.Alertas && Alertas.toggle()" title="Alertas sonoras / voz"
                                 style="background:#e0e0e4; color:#27ae60; border:none; padding:10px 14px; border-radius:15px; cursor:pointer; font-size:1rem; box-shadow: 4px 4px 8px #bebebe, -4px -4px 8px #ffffff;">
                                 <i class="fas fa-volume-high"></i>
@@ -298,9 +321,22 @@ const App = {
         if (window.Alertas) Alertas.refrescarBoton();
         this.cargarSedeNombre();
         this.renderView('dashboard', 'viewport');
+        // Aviso del administrador: al entrar y en vivo si lo cambian
+        AvisoPersonal.escuchar();
+        setTimeout(() => AvisoPersonal.mostrar(), 1200);
+        if (window.SaaS) {
+            SaaS.revisarLicencia();
+            clearInterval(this._timerLicencia);
+            this._timerLicencia = setInterval(() => SaaS.revisarLicencia(), 6 * 60 * 60 * 1000);
+        }
     },
 
     renderView(viewName, targetId) {
+        // Permisos por módulo: una pantalla sin permiso no se abre (el servidor también la niega)
+        if (targetId === 'viewport' && (window.Permisos || Permisos).vistaBloqueada(viewName)) {
+            if (window.Swal) Swal.fire('Sin permiso', 'Tu usuario no tiene acceso a esta sección. Pídeselo al administrador.', 'info');
+            return;
+        }
         try {
             const viewPath = path.join(__dirname, 'views', `${viewName}.html`);
             if (!fs.existsSync(viewPath)) throw new Error(`HTML no encontrado: ${viewPath}`);
@@ -310,6 +346,8 @@ const App = {
             
             if (target) {
                 target.innerHTML = html;
+                // SaaS: elementos de módulos que el hotel no contrató (data-modulo="cerraduras")
+                if (window.SaaS) target.querySelectorAll('[data-modulo]').forEach(el => { if (!SaaS.modulo(el.dataset.modulo)) el.remove(); });
                 // Delay para procesamiento del DOM
                 setTimeout(() => this.loadModuleLogic(viewName), 10);
             }
@@ -332,6 +370,7 @@ const App = {
             window.socket.off('cocina:estado_cambio');
             window.socket.off('cerradura:evento');
             window.socket.off('cerradura:controlador');
+            window.socket.off('cerradura:agente');
         }
 
         try {
@@ -380,7 +419,10 @@ const App = {
     },
 
     clearSession() {
+        // Se conserva solo el código del hotel (para no tener que escribirlo cada vez)
+        const codigo = localStorage.getItem('codigoHotel');
         localStorage.clear();
+        if (codigo) localStorage.setItem('codigoHotel', codigo);
         window.location.reload();
     }
 };

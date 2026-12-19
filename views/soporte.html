@@ -1,0 +1,71 @@
+<div class="sp-root">
+    <!-- LOGIN DE SOPORTE -->
+    <div id="sp-login" class="sp-login">
+        <div class="sp-login-card">
+            <h2><i class="fas fa-user-shield"></i> SOPORTE CASRODSOFT</h2>
+            <p class="sp-muted">Panel de administración de MasterHotel SaaS</p>
+            <input id="sp-usuario" class="sp-input" placeholder="Usuario de soporte" autocomplete="off">
+            <input id="sp-clave" class="sp-input" type="password" placeholder="Clave">
+            <button id="sp-btn-login" class="sp-btn sp-azul">INGRESAR</button>
+            <button class="sp-btn sp-gris" onclick="App.init()">VOLVER</button>
+        </div>
+    </div>
+
+    <!-- PANEL -->
+    <div id="sp-panel" style="display:none">
+        <header class="sp-top">
+            <h2><i class="fas fa-user-shield"></i> SOPORTE · MASTERHOTEL SAAS</h2>
+            <div class="sp-top-der">
+                <span id="sp-nombre" class="sp-muted"></span>
+                <button class="sp-btn-chico" onclick="SoporteModule.cambiarMiClave()"><i class="fas fa-key"></i></button>
+                <button class="sp-btn-chico sp-rojo-txt" onclick="SoporteModule.salir()"><i class="fas fa-power-off"></i> SALIR</button>
+            </div>
+        </header>
+        <nav class="sp-tabs">
+            <button data-tab="hoteles" class="activo"><i class="fas fa-hotel"></i> Hoteles</button>
+            <button data-tab="pagos"><i class="fas fa-receipt"></i> Pagos por revisar <span id="sp-badge-pagos" class="sp-badge"></span></button>
+            <button data-tab="cobros"><i class="fas fa-university"></i> Cobros</button>
+            <button data-tab="reporte"><i class="fas fa-chart-line"></i> Reporte</button>
+            <button data-tab="auditoria"><i class="fas fa-clipboard-list"></i> Auditoría</button>
+            <button data-tab="versiones"><i class="fas fa-code-branch"></i> Versiones</button>
+        </nav>
+        <main id="sp-contenido" class="sp-contenido"></main>
+    </div>
+</div>
+
+<style>
+    .sp-root { height: 100vh; overflow: auto; background: #1e2433; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; }
+    .sp-muted { color: #94a3b8; font-size: .8rem; }
+    .sp-login { height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .sp-login-card { width: 380px; background: #2a3245; border-radius: 22px; padding: 40px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+    .sp-login-card h2 { margin: 0 0 6px; letter-spacing: 2px; font-size: 1.05rem; }
+    .sp-input, .sp-campo { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid #3d4760; background: #1e2433; color: #e2e8f0; font-weight: 600; outline: none; margin-top: 12px; }
+    .sp-btn { width: 100%; padding: 12px; border: none; border-radius: 10px; color: #fff; font-weight: 800; letter-spacing: 1px; cursor: pointer; margin-top: 14px; }
+    .sp-azul { background: #2563eb; } .sp-gris { background: #475569; } .sp-verde { background: #16a34a; } .sp-rojo { background: #dc2626; }
+    .sp-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; background: #2a3245; position: sticky; top: 0; z-index: 5; }
+    .sp-top h2 { margin: 0; font-size: 1rem; letter-spacing: 2px; }
+    .sp-top-der { display: flex; gap: 12px; align-items: center; }
+    .sp-btn-chico { background: #3d4760; color: #e2e8f0; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; cursor: pointer; font-size: .75rem; }
+    .sp-btn-chico:hover { background: #4b5675; }
+    .sp-rojo-txt { color: #fca5a5; }
+    .sp-tabs { display: flex; gap: 6px; padding: 12px 28px 0; flex-wrap: wrap; }
+    .sp-tabs button { background: transparent; color: #94a3b8; border: none; padding: 10px 16px; border-radius: 10px 10px 0 0; font-weight: 700; cursor: pointer; }
+    .sp-tabs button.activo { background: #2a3245; color: #fff; }
+    .sp-contenido { margin: 0 28px 28px; background: #2a3245; border-radius: 0 14px 14px 14px; padding: 22px; min-height: 60vh; }
+    .sp-tabla { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    .sp-tabla th { text-align: left; color: #94a3b8; font-weight: 700; padding: 8px; border-bottom: 1px solid #3d4760; white-space: nowrap; }
+    .sp-tabla td { padding: 8px; border-bottom: 1px solid #343d54; vertical-align: top; }
+    .sp-tabla tr:hover td { background: #303a52; }
+    .sp-pill { padding: 3px 8px; border-radius: 7px; font-size: .65rem; font-weight: 800; white-space: nowrap; }
+    .sp-badge { background: #dc2626; color: #fff; border-radius: 10px; padding: 1px 7px; font-size: .65rem; margin-left: 4px; }
+    .sp-badge:empty { display: none; }
+    .sp-barra { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+    .sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .sp-kpi { background: #1e2433; border-radius: 14px; padding: 16px; }
+    .sp-kpi b { font-size: 1.6rem; display: block; }
+    .sp-acciones { display: flex; gap: 4px; flex-wrap: wrap; }
+    .swal2-popup .sp-form { text-align: left; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: .8rem; }
+    .swal2-popup .sp-form label { font-weight: 700; color: #475569; display: block; margin-bottom: 2px; font-size: .7rem; text-transform: uppercase; }
+    .swal2-popup .sp-form input, .swal2-popup .sp-form select, .swal2-popup .sp-form textarea { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .85rem; }
+    .swal2-popup .sp-form .ancho { grid-column: 1 / -1; }
+</style>

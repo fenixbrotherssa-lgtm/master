@@ -10,8 +10,8 @@ const EncuestasModule = {
 
         // Fecha inicial: mes actual
         const hoy = new Date();
-        const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString().split('T')[0];
-        const ultimoDia = hoy.toISOString().split('T')[0];
+        const primerDia = (hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-01T').split('T')[0];
+        const ultimoDia = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().split('T')[0];
         const elDesde = document.getElementById('enc-desde');
         const elHasta = document.getElementById('enc-hasta');
         if (elDesde && !elDesde.value) elDesde.value = primerDia;
@@ -59,11 +59,11 @@ const EncuestasModule = {
 
     limpiarFiltros() {
         const hoy = new Date();
-        const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString().split('T')[0];
+        const primerDia = (hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-01T').split('T')[0];
         const elDesde = document.getElementById('enc-desde');
         const elHasta = document.getElementById('enc-hasta');
         if (elDesde) elDesde.value = primerDia;
-        if (elHasta) elHasta.value = hoy.toISOString().split('T')[0];
+        if (elHasta) elHasta.value = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().split('T')[0];
         this.cargar();
     },
 

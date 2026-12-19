@@ -18,7 +18,7 @@ async function generarYAbrirComprobante(movimientoId, sedeNombre) {
     try {
         const res = await api.post(`/caja/movimiento/${movimientoId}/comprobante`, { sedeNombre });
         const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-        window.open(`${base}${res.data.pdfUrl}`, '_blank');
+        window.open(SaaS.urlArchivo(res.data.pdfUrl), '_blank');
         if (window.Toast) {
             window.Toast.fire({ icon: 'success', title: res.data.yaExistia ? 'Ya tenía un comprobante — abriendo' : 'Comprobante generado y guardado' });
         }

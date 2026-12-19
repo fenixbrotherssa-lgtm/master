@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MasterHotel v1.0 | SystemCore</title>
+    <title>MasterHotel | SystemCore</title>
 
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self' file:; 
@@ -120,7 +120,21 @@
             font-weight: bold !important;
         }
     </style>
-</head>
+    <style id="mh-boton-regresar">
+        /* Botón estándar de regreso (flecha dorada) — IGUAL en todas las pantallas. Manda sobre los estilos de cada vista:
+           <button class="btn-neo btn-back" onclick="App.renderView('dashboard','viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button> */
+        button.btn-back {
+            display: inline-flex !important; align-items: center !important; justify-content: center !important;
+            width: 45px !important; height: 45px !important; min-width: 45px !important; padding: 0 !important; margin: 0;
+            border: none !important; border-radius: 50% !important; background: #e0e0e4 !important;
+            color: #c5a059 !important; font-size: 1.1rem !important; cursor: pointer; flex-shrink: 0;
+            box-shadow: 6px 6px 12px #bebebe, -6px -6px 12px #ffffff !important; transition: all .25s ease !important;
+            visibility: visible !important; opacity: 1 !important;
+        }
+        button.btn-back:hover { box-shadow: 2px 2px 5px #bebebe, -2px -2px 5px #ffffff !important; transform: translateY(-1px); }
+        button.btn-back:active { box-shadow: inset 4px 4px 8px #bebebe, inset -4px -4px 8px #ffffff !important; transform: none; }
+        button.btn-back i { color: #c5a059 !important; margin: 0 !important; font-size: 1.1rem !important; }
+    </style></head>
 <body>
 
     <div id="app-loader">
@@ -138,7 +152,7 @@
             </div>
         </div>
         <div id="user-session-info" style="font-size: 0.75rem; font-weight: 700; color: #718096;">
-            SYSTEM CORE v1.0
+            <span id="mh-version-label">SYSTEM CORE</span>
         </div>
     </header>
 
@@ -170,13 +184,30 @@
         window.App = window.App || {};
 
         // URL de API inyectada desde main.js (config.js). Fallback a localhost en desarrollo.
-        const apiUrlArg = process.argv.find(a => a.startsWith('--api-url='));
-        const RESOLVED_API_URL = apiUrlArg ? apiUrlArg.split('=')[1] : 'http://localhost:4000/api';
+        // El servidor lo decide main.js (servidor elegido en el login > config.js). Se pide por IPC para que una
+        // recarga tras cambiarlo tome el nuevo; el argumento --api-url queda de respaldo.
+        let RESOLVED_API_URL = null;
+        try { RESOLVED_API_URL = require('electron').ipcRenderer.sendSync('mh:api-url'); } catch (e) { /* sin IPC */ }
+        if (!RESOLVED_API_URL) {
+            const apiUrlArg = process.argv.find(a => a.startsWith('--api-url='));
+            RESOLVED_API_URL = apiUrlArg ? apiUrlArg.split('=')[1] : 'http://localhost:4000/api';
+        }
 
         window.AppConfig = {
             apiUrl: RESOLVED_API_URL,
-            version: '1.0.0'
+            version: ''
         };
+
+        // Versión real de la aplicación (package.json) en el login, el título y la barra superior
+        try {
+            require('electron').ipcRenderer.invoke('mh:version').then(v => {
+                if (!v) return;
+                window.AppConfig.version = v;
+                document.title = 'MasterHotel v' + v + ' | SystemCore';
+                const l = document.getElementById('mh-version-label'); if (l) l.textContent = 'SYSTEM CORE v' + v;
+                const t = document.getElementById('mh-version-top'); if (t) t.textContent = 'v' + v;
+            }).catch(() => {});
+        } catch (e) { /* sin Electron o sin el canal mh:version */ }
 
         // axios global apuntando a la API resuelta (por si los modulos usan axios directo)
         if (window.axios) {
@@ -194,6 +225,8 @@
         });
     </script>
 
+    <script src="./modules/servidor.js"></script>
+    <script src="./modules/idioma.js"></script>
     <script src="./modules/alertas.js"></script>
     <script src="./app.js"></script>
 

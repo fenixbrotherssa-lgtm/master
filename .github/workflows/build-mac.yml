@@ -5,7 +5,7 @@ name: Build macOS
 # workflow no toca ni empaqueta nada del backend.
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, saas]
   workflow_dispatch:
 
 env:

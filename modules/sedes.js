@@ -12,8 +12,12 @@ const SedesModule = {
         this.setupForm();
         window.SedesModule = this;
 
-        window.actualizarEstadoBot();
-        window._botEstadoInterval = setInterval(window.actualizarEstadoBot, 5000);
+        // SaaS: el widget del bot solo existe si el hotel contrató el módulo WhatsApp
+        clearInterval(window._botEstadoInterval);
+        if (document.getElementById('bot-qr-img')) {
+            window.actualizarEstadoBot();
+            window._botEstadoInterval = setInterval(window.actualizarEstadoBot, 5000);
+        }
     },
 
     async listarSedes() {
@@ -32,7 +36,7 @@ const SedesModule = {
 
             body.innerHTML = this.sedes.map(s => {
                 const logoRender = s.LogoPath 
-                    ? `<img src="${serverUrl}/uploads/${s.LogoPath}" style="width:35px; height:35px; border-radius:6px; object-fit:cover; border:1px solid #1a365d40;" onerror="this.src=''; this.className='fas fa-store';">`
+                    ? `<img src="${SaaS.urlArchivo(s.LogoPath)}" style="width:35px; height:35px; border-radius:6px; object-fit:cover; border:1px solid #1a365d40;" onerror="this.src=''; this.className='fas fa-store';">`
                     : `<i class="fas fa-store" style="color:#718096; font-size: 1.2rem;"></i>`;
                 
                 const estadoClass = s.Estado ? 'active' : 'inactive';
@@ -191,7 +195,7 @@ const SedesModule = {
             if (preview && placeholder) {
                 if (datos.LogoPath) {
                     const serverUrl = api.defaults.baseURL.split('/api')[0];
-                    preview.src = `${serverUrl}/uploads/${datos.LogoPath}`;
+                    preview.src = SaaS.urlArchivo(datos.LogoPath);
                     preview.style.display = 'block';
                     placeholder.style.display = 'none';
                 } else {

@@ -1,0 +1,35 @@
+<style id="cxc-estilos">
+    /* Estilo neumórfico del sistema (igual que Caja / Parqueadero), limitado a esta pantalla */
+    #cxc-pantalla { --cx-bg: #e0e0e4; --cx-dark: #bebebe; --cx-light: #ffffff; color: #2c3e50; }
+    #cxc-pantalla .btn-neo { padding: 11px 20px; border: none; border-radius: 15px; background: var(--cx-bg); box-shadow: 6px 6px 12px var(--cx-dark), -6px -6px 12px var(--cx-light);
+        cursor: pointer; transition: all .25s ease; font-weight: 800; color: #1a365d; display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; }
+    #cxc-pantalla .btn-neo:hover { box-shadow: 2px 2px 5px var(--cx-dark), -2px -2px 5px var(--cx-light); transform: translateY(-1px); }
+    #cxc-pantalla .btn-neo:active { box-shadow: inset 4px 4px 8px var(--cx-dark), inset -4px -4px 8px var(--cx-light); transform: none; }
+    #cxc-pantalla .btn-save { background: #1a365d; color: #fff; }
+    #cxc-pantalla .cxc-tab.activa { box-shadow: inset 4px 4px 8px var(--cx-dark), inset -4px -4px 8px var(--cx-light); color: #c5a059 !important; }
+    #cxc-pantalla .neo-card { background: var(--cx-bg); border-radius: 18px; box-shadow: 8px 8px 16px var(--cx-dark), -8px -8px 16px var(--cx-light); }
+    #cxc-pantalla .input-neo { padding: 11px 14px; border: none; border-radius: 12px; background: var(--cx-bg); box-shadow: inset 4px 4px 8px var(--cx-dark), inset -4px -4px 8px var(--cx-light);
+        color: #2c3e50; font-weight: 600; outline: none; box-sizing: border-box; font-size: .82rem; }
+    #cxc-pantalla .label-hint { font-size: .65rem; font-weight: 900; color: #718096; margin: 0 0 5px 5px; display: block; text-transform: uppercase; }
+    #cxc-pantalla table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    #cxc-pantalla th { padding: 10px 8px; font-size: .68rem; text-transform: uppercase; letter-spacing: .5px; color: #4a5568; }
+    #cxc-pantalla td { padding: 9px 8px; border-top: 1px solid #d5d8de; }
+</style>
+<div id="cxc-pantalla" style="padding:22px 26px; max-width:1200px; margin:0 auto;">
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px; flex-wrap:wrap;">
+        <button class="btn-neo btn-back" onclick="App.renderView('dashboard', 'viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button>
+        <div style="flex:1; min-width:240px;">
+            <h2 style="margin:0; color:#1a365d; font-weight:900; letter-spacing:1px;"><i class="fas fa-file-invoice-dollar"></i> CUENTAS POR COBRAR</h2>
+            <p style="margin:2px 0 0; color:#718096; font-size:.74rem; font-weight:700; text-transform:uppercase;">Empresas con convenio y huéspedes · cobros · estadías por empresa</p>
+        </div>
+        <div id="sedeSelectorCxc"></div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+        <button class="btn-neo cxc-tab" data-tab="cuentas" onclick="CxcModule.tab('cuentas')"><i class="fas fa-list"></i> CUENTAS</button>
+        <button class="btn-neo cxc-tab" data-tab="empresas" onclick="CxcModule.tab('empresas')"><i class="fas fa-building"></i> EMPRESAS</button>
+        <button class="btn-neo cxc-tab" data-tab="reporte" onclick="CxcModule.tab('reporte')"><i class="fas fa-chart-bar"></i> ESTADÍAS POR EMPRESA</button>
+    </div>
+
+    <div id="cxc-root"><div style="padding:30px;text-align:center;color:#718096;">Cargando…</div></div>
+</div>

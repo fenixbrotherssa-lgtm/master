@@ -1,0 +1,84 @@
+<div class="lic-wrap">
+    <div class="lic-head">
+        <div style="display:flex; align-items:center; gap:15px;">
+            <!-- Dentro del sistema vuelve al panel; en la pantalla de pago (licencia vencida, sin sesión) vuelve al ingreso -->
+            <button class="btn-neo btn-back" onclick="sessionStorage.getItem('tokenPago') ? SaaS.salirPantallaPago() : App.renderView('dashboard','viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button>
+            <div>
+                <h2><i class="fas fa-id-card"></i> LICENCIA MASTERHOTEL</h2>
+                <span id="lic-hotel" class="lic-sub"></span>
+            </div>
+        </div>
+        <div id="lic-estado" class="lic-estado">Cargando...</div>
+    </div>
+
+    <div id="lic-inactivo" class="lic-card" style="display:none">
+        <h3>Pagos en línea no habilitados</h3>
+        <p>Para renovar la licencia comuníquese con CasRodsoft:</p>
+        <p id="lic-contacto" style="font-weight:800"></p>
+    </div>
+
+    <div id="lic-activo" style="display:none">
+        <div class="lic-card">
+            <h3>1. Elija cuántos meses renovar</h3>
+            <div id="lic-opciones" class="lic-opciones"></div>
+        </div>
+
+        <div class="lic-grid">
+            <div class="lic-card">
+                <h3>2a. Pagar con tarjeta (PayPhone)</h3>
+                <p class="lic-ayuda">Se abre la página segura de PayPhone. Al aprobarse, la licencia se renueva sola.</p>
+                <button id="lic-btn-payphone" class="lic-btn lic-btn-azul"><i class="fas fa-credit-card"></i> PAGAR CON TARJETA</button>
+                <div id="lic-payphone-estado" class="lic-ayuda" style="margin-top:10px"></div>
+            </div>
+
+            <div class="lic-card">
+                <h3>2b. Transferencia o depósito</h3>
+                <div id="lic-cuentas"></div>
+                <p id="lic-instrucciones" class="lic-ayuda"></p>
+                <label class="lic-label">N.º de comprobante</label>
+                <input id="lic-referencia" class="lic-input" placeholder="Ej. 000123456">
+                <label class="lic-label">Imagen o PDF del comprobante</label>
+                <input id="lic-comprobante" type="file" accept=".jpg,.jpeg,.png,.pdf,.webp" class="lic-input">
+                <label class="lic-label">Notas (opcional)</label>
+                <input id="lic-notas" class="lic-input" maxlength="300">
+                <button id="lic-btn-reportar" class="lic-btn lic-btn-verde"><i class="fas fa-paper-plane"></i> REPORTAR PAGO</button>
+                <p class="lic-ayuda">Soporte lo revisa y la licencia se renueva al aprobarlo.</p>
+            </div>
+        </div>
+
+        <div class="lic-card">
+            <h3>Pagos reportados</h3>
+            <div id="lic-solicitudes"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .lic-wrap { padding: 30px; max-width: 1050px; margin: 0 auto; color: #2c3e50; }
+    .lic-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 20px; flex-wrap: wrap; }
+    .lic-head h2 { margin: 0; letter-spacing: 3px; font-size: 1.15rem; font-weight: 900; }
+    .lic-sub { font-size: .75rem; color: #718096; font-weight: 700; }
+    .lic-estado { padding: 12px 18px; border-radius: 14px; font-weight: 900; font-size: .85rem; background: #e0e0e4; box-shadow: 4px 4px 10px #bebebe, -4px -4px 10px #fff; }
+    .lic-card { background: #e0e0e4; border-radius: 20px; padding: 22px; margin-bottom: 20px; box-shadow: 8px 8px 16px #bebebe, -8px -8px 16px #fff; }
+    .lic-card h3 { margin: 0 0 14px; font-size: .9rem; font-weight: 900; letter-spacing: 1px; }
+    .lic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 800px) { .lic-grid { grid-template-columns: 1fr; } }
+    .lic-opciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 800px) { .lic-opciones { grid-template-columns: repeat(2, 1fr); } }
+    .lic-op { border-radius: 16px; padding: 16px; text-align: center; cursor: pointer; background: #e0e0e4; box-shadow: 5px 5px 10px #bebebe, -5px -5px 10px #fff; border: 2px solid transparent; }
+    .lic-op.sel { border-color: #007bff; box-shadow: inset 4px 4px 8px #bebebe, inset -4px -4px 8px #fff; }
+    .lic-op b { display: block; font-size: 1.4rem; }
+    .lic-op small { color: #718096; font-weight: 700; }
+    .lic-op .lic-desc { color: #27ae60; font-weight: 900; font-size: .75rem; }
+    .lic-label { display: block; font-size: .7rem; font-weight: 900; color: #718096; margin: 10px 0 4px; text-transform: uppercase; }
+    .lic-input { width: 100%; padding: 11px 14px; border: none; border-radius: 12px; background: #e0e0e4; box-shadow: inset 4px 4px 8px #bebebe, inset -4px -4px 8px #fff; font-weight: 700; outline: none; }
+    .lic-btn { width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 14px; color: #fff; font-weight: 900; letter-spacing: 1px; cursor: pointer; }
+    .lic-btn:disabled { opacity: .6; cursor: default; }
+    .lic-btn-azul { background: linear-gradient(135deg, #007bff, #0056b3); }
+    .lic-btn-verde { background: linear-gradient(135deg, #27ae60, #1e8449); }
+    .lic-ayuda { font-size: .75rem; color: #718096; font-weight: 600; }
+    .lic-cuenta { padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; background: rgba(255,255,255,.45); font-size: .8rem; line-height: 1.5; }
+    .lic-tabla { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    .lic-tabla th, .lic-tabla td { padding: 8px; border-bottom: 1px solid rgba(0,0,0,.06); text-align: left; }
+    .lic-badge { padding: 3px 8px; border-radius: 8px; font-weight: 900; font-size: .65rem; color: #fff; }
+</style>

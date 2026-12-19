@@ -25,10 +25,12 @@ const COPIAR_TAL_CUAL = [
     'assets',
     'node_modules',
     'public',
+    'i18n',
     'estructura.html',
     'index.html',
     'package.json',
-    'package-lock.json'
+    'package-lock.json',
+    'build'          // recursos del instalador NSIS (build/installer.nsh); no entra a la app (files: !build/**)
 ];
 
 const OPCIONES_OFUSCADOR = {
@@ -145,29 +147,21 @@ async function build() {
         console.warn('AVISO: config.js no existe en la raiz, no se incluyo.');
     }
 
-    // Por defecto compila para Windows (comportamiento local de siempre).
+    // VERSIÓN SAAS: electron-builder (no electron-packager + Inno Setup) porque genera,
+    // además del instalador, el latest/masterhotel-saas.yml que usa electron-updater.
+    // Subir a https://www.casrodsoft.com/downloads/masterhotel-saas/ el .exe, su
+    // .exe.blockmap y masterhotel-saas.yml → todas las PCs se actualizan solas.
     // En CI (GitHub Actions, runner macOS) se setea TARGET_PLATFORM=darwin.
     const PLATFORM = process.env.TARGET_PLATFORM || 'win32';
-
-    if (PLATFORM === 'darwin') {
-        const ICON = './assets/icono.icns';
-        for (const arch of ['x64', 'arm64']) {
-            console.log(`\nEmpaquetando con Electron Packager (macOS ${arch})...`);
-            try {
-                execSync(`npx electron-packager ./dist_src MasterHotel --platform=darwin --arch=${arch} --out=./dist --overwrite --icon=${ICON}`, { stdio: 'inherit' });
-                console.log(`\nCOMPILACION macOS ${arch} EXITOSA`);
-            } catch (err) {
-                console.error(`\nError en Electron Packager (${arch}):`, err.message);
-            }
-        }
-    } else {
-        console.log('\nEmpaquetando con Electron Packager (Windows)...');
-        try {
-            execSync('npx electron-packager ./dist_src MasterHotel --platform=win32 --arch=x64 --out=./dist --overwrite --icon=./assets/icono.ico', { stdio: 'inherit' });
-            console.log('\nCOMPILACION DE ELECTRON EXITOSA');
-        } catch (err) {
-            console.error('\nError en Electron Packager:', err.message);
-        }
+    const destino = path.relative(DIST_SRC, DIST_BIN) || '../dist';
+    const objetivo = PLATFORM === 'darwin' ? '--mac' : '--win';
+    console.log(`\nEmpaquetando con electron-builder (${PLATFORM})...`);
+    try {
+        execSync(`npx electron-builder ${objetivo} --projectDir ./dist_src -c.directories.output="${destino}" --publish never`, { stdio: 'inherit' });
+        console.log('\nCOMPILACION EXITOSA → dist\\');
+        console.log('Suba a casrodsoft.com/downloads/masterhotel-saas/: el instalador, su .blockmap y masterhotel-saas*.yml');
+    } catch (err) {
+        console.error('\nError en electron-builder:', err.message);
     }
 
     limpiarDir(DIST_SRC);

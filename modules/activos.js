@@ -91,7 +91,7 @@ const ActivosModule = {
 
         await loadQRCodeLib();
         await this.cargarTipos();
-        if (App.isSuperAdmin()) {
+        if (require('./permisos').puede('activos', 3)) {
             this.cargarMetodosPago();
             const btnDep = document.getElementById('btn-depreciacion');
             if (btnDep) btnDep.style.display = 'flex';
@@ -223,13 +223,14 @@ const ActivosModule = {
 
         const baseUrl = api.defaults.baseURL.replace('/api', '');
 
-        const esAdmin = App.isSuperAdmin();
+        const esAdmin = require('./permisos').puede('activos', 3);   // baja, venta, reactivar
+        const puedeEditar = require('./permisos').puede('activos', 2);
 
         grid.innerHTML = activosFiltrados.map(a => {
             const esBaja = (a.Estado === 'BAJA' || a.Estado === 'VENDIDO');
             const necesitaReingreso = (a.Estado === 'EN TRÁNSITO' || a.Estado === 'EN MANTENIMIENTO');
             const fotoUrl = a.FotoPath
-                ? `${baseUrl}/uploads/${String(a.FotoPath).replace(/^\/?uploads\//, '')}`
+                ? SaaS.urlArchivo(a.FotoPath)
                 : '';
             const cant = parseInt(a.Cantidad, 10) || 1;
             const valorUnit = parseFloat(a.ValorCompra || 0);
@@ -269,10 +270,12 @@ const ActivosModule = {
                                     <i class="fas fa-exchange-alt"></i> REGISTRAR SALIDA
                                 </button>
                             `}
-                            ${esAdmin ? `
+                            ${puedeEditar ? `
                                 <button class="btn-neo no-print" style="justify-content:center; background:#34495e; color:white;" onclick="ActivosModule.abrirModalEdicion(${a.ActivoID})">
                                     <i class="fas fa-pen"></i> EDITAR
                                 </button>
+                            ` : ''}
+                            ${esAdmin ? `
                                 <button class="btn-neo no-print" style="justify-content:center; background:#c0392b; color:white;" onclick="ActivosModule.abrirModalBaja(${a.ActivoID})">
                                     <i class="fas fa-arrow-down-up-across-line"></i> DAR DE BAJA / VENDER
                                 </button>
@@ -481,7 +484,7 @@ const ActivosModule = {
                 const cant = parseInt(a.Cantidad, 10) || 1;
                 const vc = valTotal(a), dep = Number(a.DepreciacionAcumulada || 0), vl = enLibros(a);
                 sCompra += vc; sDep += dep; sLibros += vl; sItems += cant;
-                const foto = a.FotoPath ? `${baseUrl}/uploads/${String(a.FotoPath).replace(/^\/?uploads\//, '')}` : '';
+                const foto = a.FotoPath ? SaaS.urlArchivo(a.FotoPath) : '';
                 return `
                     <tr>
                         <td class="c-foto">${foto ? `<img src="${esc(foto)}">` : '<span class="sinfoto">—</span>'}</td>
@@ -517,7 +520,7 @@ const ActivosModule = {
         let logoUrl = '';
         if (this.sedeActualInfo && this.sedeActualInfo.LogoPath) {
             const fileName = String(this.sedeActualInfo.LogoPath).split(/[\\/]/).pop();
-            logoUrl = `${baseUrl}/uploads/sedes/logos/${fileName}`;
+            logoUrl = SaaS.urlArchivo('sedes/logos/' + fileName);
         }
         const fecha = new Date().toLocaleString('es-EC');
         const ventana = window.open('', '_blank', 'width=1000,height=850');
@@ -870,7 +873,7 @@ const ActivosModule = {
         if (prev) {
             if (a.FotoPath) {
                 const baseUrl = api.defaults.baseURL.replace('/api', '');
-                const url = `${baseUrl}/uploads/${String(a.FotoPath).replace(/^\/?uploads\//, '')}`;
+                const url = SaaS.urlArchivo(a.FotoPath);
                 prev.innerHTML = `<img src="${url}" style="max-height:120px; border-radius:10px;"><br><span style="font-size:0.7rem; color:#7f8c8d;">Foto actual — elige una nueva para reemplazarla</span>`;
             } else {
                 prev.innerHTML = '';
@@ -944,7 +947,7 @@ const ActivosModule = {
     // ===== BAJA / VENTA =====
     _abrirArchivo(rel) {
         const baseUrl = api.defaults.baseURL.replace('/api', '');
-        const url = `${baseUrl}/uploads/${String(rel).replace(/^\/?uploads\//, '')}`;
+        const url = SaaS.urlArchivo(rel);
         window.open(url, '_blank');
     },
 
@@ -964,7 +967,7 @@ const ActivosModule = {
         document.getElementById('baja-valor').value = '';
         document.getElementById('baja-comprador').value = '';
         document.getElementById('baja-referencia').value = '';
-        document.getElementById('baja-fecha').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('baja-fecha').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         document.getElementById('baja-responsable').value = (App.user && App.user.NombreFull) || '';
         document.getElementById('baja-obs').value = '';
         const vch = document.getElementById('baja-voucher');

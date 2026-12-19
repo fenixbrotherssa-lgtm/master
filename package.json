@@ -1,16 +1,18 @@
 {
-  "name": "masterhotel-frontend",
-  "version": "2.0.0",
-  "description": "Terminal de Escritorio MasterHotel",
+  "name": "masterhotel-saas",
+  "version": "3.5.4",
+  "description": "MasterHotel SaaS — Terminal de escritorio (CasRodsoft)",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist:win": "node build.js",
+    "dist:mac": "set TARGET_PLATFORM=darwin&& node build.js"
   },
   "author": "Juan Jose Castillo Romero CasRodsoft",
   "license": "ISC",
   "build": {
-    "appId": "com.casrodsoft.masterhotel",
-    "productName": "MasterHotel",
+    "appId": "com.casrodsoft.masterhotel.saas",
+    "productName": "MasterHotel-SaaS",
     "directories": {
       "output": "dist"
     },
@@ -25,13 +27,13 @@
         }
       ],
       "icon": "assets/icono.icns",
-      "category": "public.app-category.business"
+      "category": "public.app-category.business",
+      "artifactName": "MasterHotel-SaaS-${version}-${arch}.${ext}"
     },
     "files": [
       "**/*",
       "!dist/*",
       "!dist_src/*",
-      "!node_modules/*",
       "!android/*",
       "!www/*",
       "!app-mobile.js",
@@ -39,18 +41,38 @@
       "!views-mobile/*",
       "!build_mobile.js",
       "!capacitor.config.json",
-      "!config.js",
       "!installer_frontend.iss",
       "!Setup_MasterHotel_Cliente_*.exe",
-      "!.github/*"
+      "!.github/*",
+      "!node_modules/@capacitor/**",
+      "!build/**"
     ],
-    "extraResources": [
+    "asar": true,
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icono.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "installerIcon": "assets/icono.ico",
+      "uninstallerIcon": "assets/icono.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MasterHotel SaaS",
+      "artifactName": "MasterHotel-SaaS-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
+    },
+    "publish": [
       {
-        "from": "config.js",
-        "to": "config.js"
+        "provider": "generic",
+        "url": "https://www.casrodsoft.com/downloads/masterhotel-saas/",
+        "channel": "masterhotel-saas"
       }
-    ],
-    "asar": true
+    ]
   },
   "dependencies": {
     "@capacitor/android": "^8.4.0",
@@ -58,6 +80,7 @@
     "@capacitor/cli": "^8.4.0",
     "@capacitor/core": "^8.4.0",
     "axios": "^1.14.0",
+    "electron-updater": "^6.8.9",
     "socket.io-client": "^4.8.3"
   },
   "devDependencies": {

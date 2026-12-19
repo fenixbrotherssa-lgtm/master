@@ -188,7 +188,7 @@ const NotasDebitoModule = {
             const res = await api.get(`/notasdebito/documento/ride/${notaDebitoId}`);
             if (res.data.success) {
                 const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-                window.open(`${base}${res.data.pdfUrl}`, '_blank');
+                window.open(SaaS.urlArchivo(res.data.pdfUrl), '_blank');
             }
         } catch (err) {
             Swal.fire('Error', err.response?.data?.error || 'No se pudo generar el RIDE.', 'error');

@@ -54,17 +54,20 @@
 <div class="modulo-container">
     <div class="page-header">
         <div style="display:flex;align-items:center;gap:15px;">
-            <button class="btn-neo btn-back" onclick="App.renderView('dashboard','viewport')" title="REGRESAR">
-                <i class="fas fa-arrow-left"></i>
-            </button>
+            <button class="btn-neo btn-back" onclick="App.renderView('dashboard','viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button>
             <div>
                 <h2><i class="fas fa-id-badge" style="color:var(--gold)"></i> Gestión de Personal</h2>
                 <p style="margin:4px 0 0;color:#718096;font-size:.8rem;">Nómina, adelantos y movimientos del equipo</p>
             </div>
         </div>
-        <button class="btn-neo btn-gold" onclick="PersonalModule.abrirModalEmpleado()">
-            <i class="fas fa-user-plus"></i> Nuevo Empleado
-        </button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn-neo" onclick="PersonalModule.abrirVincularEgresos()" title="Adelantos y pagos registrados a mano en Finanzas/Caja que no constan en Personal">
+                <i class="fas fa-link"></i> Egresos sin vincular
+            </button>
+            <button class="btn-neo btn-gold" onclick="PersonalModule.abrirModalEmpleado()">
+                <i class="fas fa-user-plus"></i> Nuevo Empleado
+            </button>
+        </div>
     </div>
 
     <div class="tabla-wrap">
@@ -115,6 +118,10 @@
             <div class="form-group">
                 <span class="field-label">CARGO</span>
                 <input id="ps-emp-cargo" class="input-neo" type="text" placeholder="Ej: Recepcionista">
+            </div>
+            <div class="form-group">
+                <span class="field-label">CENTRO DE COSTO (DEPARTAMENTO)</span>
+                <select id="ps-emp-centro" class="input-neo" data-centros-costo></select>
             </div>
             <div class="form-group">
                 <span class="field-label">SALARIO BASE ($)</span>

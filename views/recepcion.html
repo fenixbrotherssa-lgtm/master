@@ -87,6 +87,15 @@
         100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
     }
     .room-card-rack.vencida { border-left: 8px solid var(--hotel-danger) !important; animation: pulse 1.5s infinite; }
+    /* Dormitorios (2.3.0): la tarjeta lleva sus camas */
+    .room-card-rack.dormitorio { border-left-color: #6b46c1; }
+    .room-card-rack.dormitorio.ocupada { border-left: 8px solid #6b46c1; }
+    .camas-rack { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; margin-top: 8px; }
+    .cama-rack { border-radius: 9px; color: #fff; padding: 4px 3px; text-align: center; cursor: pointer; line-height: 1.1; transition: transform .15s; }
+    .cama-rack:hover { transform: scale(1.08); }
+    .cama-rack.vencida { outline: 3px solid #e74c3c; animation: pulse 1.5s infinite; }
+    .cama-cod { font-size: .8rem; font-weight: 900; }
+    .cama-hues { font-size: .55rem; font-weight: 700; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .room-number { font-size: 2rem; font-weight: 900; color: var(--hotel-blue); margin: 5px 0; }
     .room-type { font-size: 0.65rem; font-weight: 800; color: #718096; text-transform: uppercase; }
@@ -157,9 +166,7 @@
 <div class="modulo-container animate__animated animate__fadeIn">
     <div class="header-modulo">
         <div class="header-left">
-            <button class="btn-neo btn-back" onclick="App.renderView('dashboard', 'viewport')" title="REGRESAR">
-                <i class="fas fa-arrow-left"></i>
-            </button>
+            <button class="btn-neo btn-back" onclick="App.renderView('dashboard', 'viewport')" title="Regresar"><i class="fas fa-arrow-left"></i></button>
             <div>
                 <h2>Recepción <span style="font-weight: 300;">| Front Desk</span></h2>
                 <div id="sedeSelectorRecepcion" style="margin-top: 10px;"></div>
@@ -179,6 +186,8 @@
                 <small class="label-hint">OCUPACIÓN</small>
                 <div id="pct-ocupacion" style="font-weight: 900; font-size: 1.2rem; color: var(--hotel-blue);">0%</div>
             </div>
+            <button class="btn-neo" onclick="RecepcionModule.imprimirHabitaciones()" title="Imprimir el estado de las habitaciones"><i class="fas fa-print"></i> HABITACIONES</button>
+            <button class="btn-neo" onclick="RecepcionModule.imprimirDiario()" title="Imprimir el movimiento del día"><i class="fas fa-clipboard-list"></i> MOVIMIENTO DIARIO</button>
             <button class="btn-neo" onclick="RecepcionModule.cargarRack()"><i class="fas fa-sync-alt"></i> ACTUALIZAR</button>
         </div>
 
@@ -255,7 +264,8 @@
                     <div class="form-row">
                         <div style="flex: 1;">
                             <label class="label-hint">TELÉFONO</label>
-                            <input type="text" id="in-telefono" class="input-neo" placeholder="Celular">
+                            <input type="text" id="in-telefono" class="input-neo" placeholder="Celular (extranjero: +código país)">
+                            <div id="ui-tel-wa" style="font-size:.66rem; margin:-8px 0 8px; min-height:12px;"></div>
                         </div>
                         <div style="flex: 1;">
                             <label class="label-hint">PROCEDENCIA</label>
@@ -274,6 +284,15 @@
                             </label>
                             <input type="date" id="in-nacimiento" class="input-neo">
                         </div>
+                    </div>
+                    <!-- Consentimiento para promociones (Fase 6): solo se registra si se le preguntó al huésped -->
+                    <div class="form-row" style="gap:18px; font-size:0.78rem; color:var(--hotel-blue); margin-top:-4px;">
+                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                            <input type="checkbox" id="in-acepta-wa"> <i class="fab fa-whatsapp"></i> Acepta promociones por WhatsApp
+                        </label>
+                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                            <input type="checkbox" id="in-acepta-correo"> <i class="fas fa-envelope"></i> Acepta promociones por correo
+                        </label>
                     </div>
 
                     <hr style="opacity: 0.1; margin: 15px 0;">
@@ -316,11 +335,24 @@
                     <div class="form-row">
                         <div style="flex: 1;">
                             <label class="label-hint">ADULTOS</label>
-                            <input type="number" id="in-adultos" class="input-neo" value="1" min="1" required>
+                            <input type="number" id="in-adultos" class="input-neo" value="1" min="1" required oninput="RecepcionModule.renderDesayunoCheckIn()">
                         </div>
                         <div style="flex: 1;">
                             <label class="label-hint">NIÑOS</label>
-                            <input type="number" id="in-ninos" class="input-neo" value="0" min="0" required>
+                            <input type="number" id="in-ninos" class="input-neo" value="0" min="0" required oninput="RecepcionModule.renderDesayunoCheckIn()">
+                        </div>
+                    </div>
+
+                    <!-- Desayuno (2.4.0): lo configura el tipo de habitación; aquí solo se confirma -->
+                    <div id="box-desayuno-checkin" style="display:none; background: rgba(183, 121, 31, 0.08); padding: 12px 15px; border-radius: 15px; border: 1px dashed #b7791f; margin-bottom: 15px;">
+                        <label style="display:flex; align-items:center; gap:12px; cursor:pointer; font-weight:900; color:#975a16; font-size:.8rem;">
+                            <input type="checkbox" id="in-desayuno-tomar" style="width:20px; height:20px;" onchange="RecepcionModule.renderDesayunoCheckIn()">
+                            <span id="lbl-desayuno-checkin">☕ DESAYUNO</span>
+                        </label>
+                        <div id="box-desayuno-personas" style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                            <label class="label-hint" style="margin:0;">PERSONAS</label>
+                            <input type="number" id="in-desayuno-personas" class="input-neo" min="1" max="50" style="width:90px; margin:0;" oninput="RecepcionModule.renderDesayunoCheckIn(true)">
+                            <span id="ui-desayuno-nota" style="font-size:.66rem; color:#718096; font-weight:700;"></span>
                         </div>
                     </div>
 
@@ -365,13 +397,15 @@
                     <div style="background: var(--hotel-blue); color: white; padding: 20px; border-radius: 15px; text-align: center; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);">
                         <small style="opacity: 0.8; font-weight: 800; font-size: 0.6rem; letter-spacing: 1px;">VALOR TOTAL A COBRAR</small>
                         <h2 id="ui-total-hospedaje" style="font-size: 2.2rem; margin: 5px 0;">$0.00</h2>
+                        <div id="ui-tarifa-nota" style="font-size: 0.68rem; font-weight: 700; opacity: 0.85;"></div>
+                        <div id="ui-anticipo-reserva" style="display:none; font-size: 0.72rem; font-weight: 800; margin-top: 6px; line-height: 1.5;"></div>
                     </div>
 
                     <div id="seccion-pago-checkin">
                         <div class="form-row">
                             <div style="flex: 1;">
                                 <label class="label-hint">MÉTODO PAGO</label>
-                                <select id="in-metodoPago" class="input-neo">
+                                <select id="in-metodoPago" class="input-neo" data-metodos-pago>
                                     <option value="1">EFECTIVO</option>
                                     <option value="2">TRANSFERENCIA</option>
                                     <option value="3">TARJETA</option>
@@ -417,7 +451,7 @@
             <div id="pos-panel-pago-inmediato">
                 <hr style="opacity: 0.1; margin: 20px 0;">
                 <label class="label-hint">MÉTODO DE PAGO INMEDIATO</label>
-                <select id="pos-metodo-pago" class="input-neo" onchange="document.getElementById('pos-box-voucher').style.display = (this.value == '2' || this.value == '3') ? 'block' : 'none'">
+                <select id="pos-metodo-pago" class="input-neo" onchange="document.getElementById('pos-box-voucher').style.display = ((window.MetodosPago ? MetodosPago.esNoEfectivo(this.value) : (this.value == '2' || this.value == '3'))) ? 'block' : 'none'" data-metodos-pago>
                     <option value="1">EFECTIVO</option>
                     <option value="2">TRANSFERENCIA</option>
                     <option value="3">TARJETA</option>
@@ -489,12 +523,23 @@
                         <button type="button" class="btn-neo" id="btn-abonar-cuenta" style="width: 100%; justify-content: center; font-size:0.85rem; color: var(--hotel-success);" onclick="RecepcionModule.registrarAbonoParcial()">
                             <i class="fas fa-hand-holding-usd"></i> REGISTRAR PAGO PARCIAL (ABONO)
                         </button>
+                        <button type="button" class="btn-neo" id="btn-extender-estadia" style="width: 100%; justify-content: center; font-size:0.85rem; color: var(--hotel-blue); margin-top:10px; display:none;" onclick="RecepcionModule.extenderEstadia()">
+                            <i class="fas fa-calendar-plus"></i> EXTENDER ESTADÍA
+                        </button>
+                        <button type="button" class="btn-neo" id="btn-estado-cuenta" style="width: 100%; justify-content: center; font-size:0.85rem; color: #1a365d; margin-top:10px;" onclick="RecepcionModule.imprimirEstadoCuenta()">
+                            <i class="fas fa-file-invoice"></i> IMPRIMIR ESTADO DE CUENTA
+                        </button>
+                        <button type="button" class="btn-neo" id="btn-cxc-folio" style="width: 100%; justify-content: center; font-size:0.85rem; color: #805ad5; margin-top:10px;" onclick="RecepcionModule.pasarACuentasPorCobrar()">
+                            <i class="fas fa-file-invoice-dollar"></i> CUENTA POR COBRAR / EMPRESA
+                        </button>
+                        <div id="out-extensiones" style="display:none; margin-top:12px; text-align:left; font-size:0.75rem; color:#4a5568;"></div>
+                        <div id="out-desayunos" style="display:none; margin-top:12px; text-align:left; font-size:0.75rem; color:#4a5568;"></div>
                     </div>
 
                     <div id="section-pago-checkout" style="display: none;">
                         <hr style="opacity: 0.1; margin: 20px 0;">
                         <label class="label-hint">MÉTODO PAGO (PARA EL SALDO FINAL)</label>
-                        <select id="out-metodoPago" class="input-neo">
+                        <select id="out-metodoPago" class="input-neo" data-metodos-pago>
                             <option value="1">EFECTIVO</option>
                             <option value="2">TRANSFERENCIA</option>
                             <option value="3">TARJETA</option>
@@ -636,7 +681,7 @@
                     <input type="text" id="nr-notas" class="input-neo" placeholder="Ej: pidió cama extra">
                 </div>
                 <div style="flex:1;">
-                    <label class="label-hint" style="color: var(--hotel-success);">ANTICIPO RECIBIDO ($)</label>
+                    <label class="label-hint" style="color: var(--hotel-success);" title="Al guardar se registra en caja con su método y comprobante">ANTICIPO RECIBIDO ($) → CAJA</label>
                     <input type="number" id="nr-anticipo" class="input-neo" value="0" min="0" step="0.01" style="color: var(--hotel-success); font-weight:900;">
                 </div>
             </div>

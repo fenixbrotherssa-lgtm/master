@@ -8,9 +8,13 @@ const ETIQUETA_EVENTO = {
     BLOQUEO_MANUAL: '🔒 Cerró por dentro', BLOQUEO_REMOTO: '🔒 Cerrada desde el sistema',
     BLOQUEO_AUTOMATICO: '🔒 Cierre automático', ATASCADA: '⚠️ Cerrojo atascado',
     TECLADO_BLOQUEADO: '⛔ Teclado bloqueado (intentos fallidos)', CODIGO_INVALIDO: '⛔ Código incorrecto',
-    MANIPULACION: '🚨 Manipulación de la cerradura'
+    MANIPULACION: '🚨 Manipulación de la cerradura',
+    // 2.1.3
+    SIN_REGISTRO: '⏸️ Sin registro (sistema detenido)',
+    CODIGOS_BORRADOS_TODOS: '⚠️ La cerradura borró todos sus códigos (se recargan)',
+    CODIGO_DUPLICADO: '⚠️ La cerradura rechazó un código repetido'
 };
-const EVENTOS_ALERTA = ['CODIGO_INVALIDO', 'TECLADO_BLOQUEADO', 'MANIPULACION'];
+const EVENTOS_ALERTA = ['CODIGO_INVALIDO', 'TECLADO_BLOQUEADO', 'MANIPULACION', 'SIN_REGISTRO', 'CODIGOS_BORRADOS_TODOS', 'CODIGO_DUPLICADO'];
 // Apertura por teclado SIN número de usuario: la cerradura no dijo qué slot abrió →
 // un código que el sistema no cargó (programado a mano en la cerradura o de fábrica)
 const codigoDesconocido = e => e.Tipo === 'APERTURA_TECLADO' && !e.Slot;
@@ -62,6 +66,7 @@ const CerradurasModule = {
             };
             window.socket.on('cerradura:evento', refrescar);
             window.socket.on('cerradura:controlador', refrescar);
+            window.socket.on('cerradura:agente', refrescar);   // SaaS: agente conectado/desconectado
         }
     },
 
@@ -160,17 +165,126 @@ const CerradurasModule = {
     // ── Controladores ────────────────────────────────────────────────
     async cargarControladores() {
         try {
-            const res = await api.get(`/cerraduras/controladores?sedeId=${this._sedeId || ''}`);
+            const [res, ag] = await Promise.all([
+                api.get(`/cerraduras/controladores?sedeId=${this._sedeId || ''}`),
+                api.get(`/cerraduras/agentes?sedeId=${this._sedeId || ''}`)
+            ]);
             this._controladores = res.data.controladores || [];
+            this._agentes = ag.data.agentes || [];
+            this._descargaAgente = ag.data.descarga;
+            this._renderAgentes(this._agentes);
             this._renderControladores(this._controladores);
         } catch (_) {}
+    },
+
+    // ── Agentes (SaaS): la PC del hotel donde está enchufado el stick ─────
+    _renderAgentes(ags) {
+        let box = document.getElementById('agentes-box');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'agentes-box';
+            box.style.cssText = 'margin-bottom:22px';
+            const grid = document.getElementById('ctrl-grid');
+            grid.parentNode.insertBefore(box, grid);
+        }
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        box.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+                <div>
+                    <h4 style="margin:0;color:#1a365d;letter-spacing:1px"><i class="fas fa-desktop"></i> AGENTES DE CERRADURAS</h4>
+                    <small style="color:#718096;font-weight:600">La PC del hotel donde va conectado el stick USB. Se conecta sola a la nube.</small>
+                </div>
+                <div style="display:flex;gap:8px">
+                    ${this._descargaAgente ? `<button class="btn-neo btn-sm" onclick="require('electron').shell.openExternal('${esc(this._descargaAgente)}')"><i class="fas fa-download"></i> Descargar instalador</button>` : ''}
+                    <button class="btn-neo btn-sm btn-gold" onclick="CerradurasModule.nuevoAgente()"><i class="fas fa-plus"></i> Nuevo agente</button>
+                </div>
+            </div>
+            ${ags.length ? `<div class="ctrl-grid">${ags.map(a => `
+                <div class="ctrl-card">
+                    <div class="ctrl-card-header">
+                        <h4><i class="fas fa-desktop" style="color:#c5a059"></i> ${esc(a.Nombre)}</h4>
+                        <span class="led ${a.enLinea ? 'led-on' : 'led-off'}" title="${a.enLinea ? 'En línea' : 'Sin conexión'}"></span>
+                    </div>
+                    <div class="ctrl-meta" style="${a.enLinea ? 'color:#27ae60' : 'color:#c05621'};font-weight:700">
+                        ${a.enLinea ? 'En línea' : (a.UltimaConexionFmt ? `Sin conexión — última vez ${esc(a.UltimaConexionFmt)}` : 'Nunca se conectó: instale el agente con su token')}
+                    </div>
+                    <div class="ctrl-meta"><i class="fas fa-hotel"></i> Sede: ${esc(a.NombreSede)}</div>
+                    <div class="ctrl-meta"><i class="fas fa-usb"></i> Sticks: ${a.Controladores}</div>
+                    ${a.Equipo ? `<div class="ctrl-meta"><i class="fas fa-laptop"></i> ${esc(a.Equipo)} · v${esc(a.Version || '?')}</div>` : ''}
+                    <div class="ctrl-actions">
+                        <button class="btn-neo btn-sm" title="Generar un token nuevo (PC reemplazada o token perdido)" onclick="CerradurasModule.tokenAgente(${a.AgenteID}, '${esc(a.Nombre)}')"><i class="fas fa-key"></i> Token</button>
+                        <button class="btn-neo btn-sm btn-danger" onclick="CerradurasModule.eliminarAgente(${a.AgenteID}, '${esc(a.Nombre)}')"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>`).join('')}</div>`
+            : `<p style="color:#718096;font-size:.85rem;padding:6px 10px">Todavía no hay agentes. Cree uno, instale el agente en la PC del stick y pegue el token.</p>`}
+            <h4 style="margin:22px 0 0;color:#1a365d;letter-spacing:1px"><i class="fas fa-usb"></i> STICKS Z-WAVE</h4>`;
+    },
+
+    _mostrarToken(token, servidor, titulo) {
+        return Swal.fire({
+            icon: 'success', title: titulo, width: 640,
+            html: `<div style="text-align:left;font-size:.85rem">
+                <p>1. En la PC del hotel donde va el stick, instale <b>MasterHotel Agente de Cerraduras</b>.</p>
+                <p>2. Cuando el instalador lo pida, pegue estos datos:</p>
+                <p style="margin:10px 0 4px;font-weight:800">Servidor</p><code>${servidor}</code>
+                <p style="margin:10px 0 4px;font-weight:800">Token (se muestra UNA sola vez)</p>
+                <textarea readonly style="width:100%;font-family:monospace;font-size:.8rem;padding:8px" rows="2" onclick="this.select()">${token}</textarea>
+                <p style="color:#c05621;margin-top:8px">Guárdelo como una llave: quien lo tenga puede operar las cerraduras de esta sede.</p></div>`,
+            confirmButtonText: 'Copiar token y cerrar', confirmButtonColor: '#1a365d'
+        }).then(() => navigator.clipboard.writeText(token).catch(() => {}));
+    },
+
+    async nuevoAgente() {
+        const { value: nombre } = await Swal.fire({
+            title: 'Nuevo agente de cerraduras', input: 'text', inputValue: 'PC Recepción',
+            inputLabel: 'Nombre para reconocer la PC', showCancelButton: true, confirmButtonColor: '#1a365d',
+            inputValidator: v => (!v || !v.trim()) && 'Escriba un nombre'
+        });
+        if (!nombre) return;
+        try {
+            const { data } = await api.post('/cerraduras/agentes', { sedeId: this._sedeId, nombre: nombre.trim() });
+            await this._mostrarToken(data.token, data.servidor, 'Agente creado');
+            this.cargarControladores();
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'Error', text: e.response?.data?.error || e.message, confirmButtonColor: '#1a365d' });
+        }
+    },
+
+    async tokenAgente(id, nombre) {
+        const r = await Swal.fire({ icon: 'warning', title: `¿Token nuevo para "${nombre}"?`,
+            text: 'El token anterior deja de funcionar al instante: habrá que reinstalar o actualizar el agente con el nuevo.',
+            showCancelButton: true, confirmButtonText: 'Generar', confirmButtonColor: '#1a365d' });
+        if (!r.isConfirmed) return;
+        try {
+            const { data } = await api.post(`/cerraduras/agentes/${id}/token`);
+            await this._mostrarToken(data.token, data.servidor, 'Token nuevo');
+            this.cargarControladores();
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'Error', text: e.response?.data?.error || e.message, confirmButtonColor: '#1a365d' });
+        }
+    },
+
+    async eliminarAgente(id, nombre) {
+        const r = await Swal.fire({ icon: 'warning', title: `¿Eliminar el agente "${nombre}"?`, showCancelButton: true,
+            confirmButtonColor: '#e74c3c', confirmButtonText: 'Eliminar' });
+        if (!r.isConfirmed) return;
+        try {
+            await api.delete(`/cerraduras/agentes/${id}`);
+            this.cargarControladores();
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'Error', text: e.response?.data?.error || e.message, confirmButtonColor: '#1a365d' });
+        }
+    },
+
+    _agenteDeControlador(controladorID) {
+        return (this._controladores || []).find(c => c.ControladorID === controladorID)?.AgenteID || '';
     },
 
     _renderControladores(ctls) {
         const grid = document.getElementById('ctrl-grid');
         if (!ctls.length) {
             grid.innerHTML = `<p style="color:#718096;font-size:.85rem;padding:10px">
-                No hay controladores registrados. Agrega el USB Z-Wave stick con el botón superior.
+                No hay sticks registrados. Con el agente en línea, agregue el stick con el botón superior.
             </p>`;
             return;
         }
@@ -181,6 +295,11 @@ const CerradurasModule = {
                     <span class="led ${c.estadoServicio?.conectado ? 'led-on' : 'led-off'}"
                           title="${c.estadoServicio?.conectado ? 'Conectado' : 'Desconectado'}"></span>
                 </div>
+                ${c.estadoServicio?.agenteEnLinea === false ? `
+                <div class="ctrl-meta" style="color:#c0392b;font-weight:600">
+                    <i class="fas fa-exclamation-triangle"></i> El agente de esta PC no está conectado. Revise que la PC esté
+                    encendida y con internet. Las cerraduras siguen abriendo con sus códigos.
+                </div>` : ''}
                 ${c.estadoServicio?.reconectando ? `
                 <div class="ctrl-meta" style="color:#c05621;font-weight:600">
                     <i class="fas fa-sync-alt fa-spin"></i> Stick desconectado — reconectando (intento ${c.estadoServicio.intentos}).
@@ -213,17 +332,32 @@ const CerradurasModule = {
     },
 
     async abrirWizardControlador() {
-        // El backend escanea los puertos COM y pregunta a cada uno si es un
-        // controlador Z-Wave — el usuario solo elige entre los que respondieron.
+        // SaaS: el agente (PC del hotel) escanea sus puertos COM y pregunta a cada uno si
+        // es un controlador Z-Wave — el usuario solo elige entre los que respondieron.
+        if (!this._agentes) await this.cargarControladores();
+        const enLinea = (this._agentes || []).filter(a => a.enLinea);
+        if (!enLinea.length) {
+            return Swal.fire({ icon: 'info', title: 'No hay agentes en línea',
+                html: 'Primero cree un agente (pestaña <b>Controladores</b> → <b>Nuevo agente</b>), instálelo en la PC donde va el stick y espere a que aparezca <b>En línea</b>.',
+                confirmButtonColor: '#1a365d' });
+        }
+        let agenteId = enLinea[0].AgenteID;
+        if (enLinea.length > 1) {
+            const opciones = Object.fromEntries(enLinea.map(a => [a.AgenteID, a.Nombre]));
+            const { value } = await Swal.fire({ title: '¿En qué PC está el stick?', input: 'select', inputOptions: opciones,
+                showCancelButton: true, confirmButtonColor: '#1a365d' });
+            if (!value) return;
+            agenteId = parseInt(value);
+        }
         Swal.fire({
             title: 'Buscando sticks Z-Wave...',
-            text: 'Revisando los puertos USB del servidor',
+            text: 'Revisando los puertos USB de la PC del hotel',
             allowOutsideClick: false,
             didOpen: () => Swal.showLoading()
         });
         let sticks = [];
         try {
-            const res = await api.get('/cerraduras/controladores/detectar');
+            const res = await api.get(`/cerraduras/controladores/detectar?agenteId=${agenteId}`, { timeout: 60000 });
             sticks = res.data.sticks || [];
         } catch (e) {
             return Swal.fire({ icon: 'error', title: 'Error al buscar',
@@ -237,7 +371,7 @@ const CerradurasModule = {
                 title: 'No se detectó ningún stick nuevo',
                 html: sticks.length
                     ? `Los sticks conectados ya están registrados (${sticks.map(s => s.puerto).join(', ')}).`
-                    : `No hay ningún controlador Z-Wave conectado al servidor.<br><br>
+                    : `No hay ningún controlador Z-Wave conectado a esa PC.<br><br>
                        <small style="color:#718096">Verifica que el stick esté enchufado y que Windows
                        tenga instalado su driver (Administrador de dispositivos → Puertos COM).</small>`,
                 confirmButtonColor: '#1a365d'
@@ -269,7 +403,7 @@ const CerradurasModule = {
         if (!datos?.puerto) return;
         try {
             await api.post('/cerraduras/controladores', {
-                sedeId: this._sedeId, ...datos
+                sedeId: this._sedeId, agenteId, ...datos
             });
             Swal.fire({ icon: 'success', title: 'Controlador agregado',
                 text: 'Conectando con el stick...', timer: 2000, showConfirmButton: false });
@@ -383,7 +517,7 @@ const CerradurasModule = {
         Swal.fire({ title: 'Buscando sticks...', allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
         let libres = [];
         try {
-            const { data } = await api.get('/cerraduras/controladores/detectar', { timeout: 60000 });
+            const { data } = await api.get(`/cerraduras/controladores/detectar?agenteId=${this._agenteDeControlador(controladorID)}`, { timeout: 60000 });
             libres = (data.sticks || []).filter(s => !s.enUso).map(s => s.puerto);
         } catch (_) {}
         if (!libres.length) return Swal.fire({ icon: 'info', title: 'No se encontró otro stick',
@@ -441,7 +575,7 @@ const CerradurasModule = {
         // Puertos: el actual del controlador + sticks detectados libres
         let puertos = [];
         try {
-            const { data } = await api.get('/cerraduras/controladores/detectar', { timeout: 60000 });
+            const { data } = await api.get(`/cerraduras/controladores/detectar?agenteId=${this._agenteDeControlador(controladorID)}`, { timeout: 60000 });
             puertos = (data.sticks || []).map(s => s.puerto);
         } catch (_) {}
         const ctrl = (this._controladores || []).find(c => c.ControladorID === controladorID);
@@ -779,7 +913,7 @@ const CerradurasModule = {
                                    : e.TipoCodigo === 'PERSONAL' ? 'background:rgba(197,160,89,.08)' : ''}">
                     <td>${e.FechaFmt}</td>
                     <td><b>${e.NroHabitacion}</b></td>
-                    <td>${etiqueta[e.Tipo] || e.Detalle || e.Tipo}</td>
+                    <td>${e.Tipo === 'SIN_REGISTRO' && e.Detalle ? '⏸️ ' + String(e.Detalle).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) : (etiqueta[e.Tipo] || e.Detalle || e.Tipo)}</td>
                     <td>${quien(e)}</td>
                     <td>${apertura ? (e.CierreFmt || '<span style="color:#c5a059">sigue abierta</span>') : ''}</td>
                     <td><b>${apertura ? dur(e.DuracionSeg) : ''}</b></td>
@@ -833,7 +967,7 @@ const CerradurasModule = {
                     return `<tr style="border-bottom:1px solid #ddd;${alerta ? ' color:#c0392b; font-weight:bold;' : ''}">
                         <td>${esc(e.FechaFmt.slice(11))}</td>
                         <td>${esc(e.NroHabitacion)}</td>
-                        <td>${esc(sinIcono(ETIQUETA_EVENTO[e.Tipo]) || e.Detalle || e.Tipo)}</td>
+                        <td>${esc(e.Tipo === 'SIN_REGISTRO' && e.Detalle ? e.Detalle : (sinIcono(ETIQUETA_EVENTO[e.Tipo]) || e.Detalle || e.Tipo))}</td>
                         <td>${esc(sinIcono(quienEvento(e)))}</td>
                         <td>${apertura ? esc(e.CierreFmt || 'sigue abierta') : ''}</td>
                         <td class="t-right">${apertura ? esc(duracionTxt(e.DuracionSeg)) : ''}</td></tr>`;

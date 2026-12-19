@@ -61,6 +61,13 @@ api.interceptors.request.use(config => {
  * En 401: intenta renovar el access token con el refresh token antes de hacer logout.
  * Solo cierra sesión si el refresh también está expirado o no existe.
  */
+// Al vencer la sesion se borra SOLO la sesion (antes localStorage.clear() tambien borraba la IP del
+// servidor de la app movil, el formato de impresion y otras preferencias del equipo).
+const CLAVES_SESION = ['token', 'refreshToken', 'user', 'permisos', 'currentSedeId', 'hotel'];
+function cerrarSesionLocal() {
+    CLAVES_SESION.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+}
+
 let _refreshing = false;
 let _refreshQueue = [];
 
@@ -80,7 +87,7 @@ api.interceptors.response.use(
             const refreshToken = localStorage.getItem('refreshToken');
 
             if (!refreshToken) {
-                localStorage.clear();
+                cerrarSesionLocal();
                 window.location.reload();
                 return Promise.reject(error);
             }
@@ -104,17 +111,36 @@ api.interceptors.response.use(
                 );
                 const nuevoToken = res.data.token;
                 localStorage.setItem('token', nuevoToken);
+                if (res.data.hotel && window.SaaS) window.SaaS.guardarHotel(res.data.hotel);
                 config.headers.Authorization = `Bearer ${nuevoToken}`;
                 procesarColaRefresh(nuevoToken, null);
                 return api.request(config);
             } catch (refreshErr) {
                 procesarColaRefresh(null, refreshErr);
-                localStorage.clear();
+                cerrarSesionLocal();
                 window.location.reload();
                 return Promise.reject(refreshErr);
             } finally {
                 _refreshing = false;
             }
+        }
+
+        // SaaS: licencia vencida/suspendida durante la sesión → se cierra la sesión una vez
+        // y el login explica qué pasó (el administrador puede renovar desde ahí).
+        const esLicencia = config?.url?.includes('/licencia');
+        if (error.response?.status === 402 && error.response.data?.codigo === 'licencia_vencida' && !isLoginRequest && !esLicencia) {
+            if (!window.__avisoLicencia) {
+                window.__avisoLicencia = true;
+                const msg = error.response.data.message || 'La licencia del hotel no está vigente.';
+                const salir = () => {
+                    ['token', 'refreshToken', 'user', 'hotel', 'currentSedeId'].forEach(k => localStorage.removeItem(k));
+                    window.location.reload();
+                };
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'warning', title: 'Licencia no vigente', text: msg, allowOutsideClick: false, confirmButtonText: 'ENTENDIDO' }).then(salir);
+                } else salir();
+            }
+            return Promise.reject(error);
         }
 
         if (!error.response) {

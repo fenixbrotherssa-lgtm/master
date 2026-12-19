@@ -8,6 +8,7 @@ const DashboardModule = {
         this._iniciarReloj();
         this._setUserName();
         this._adminOnlyCards();
+        this._avisosSistema();
         this._verificarCaja();
         this._cargarAlertas();
         this._cargarAlertasMantenimiento();
@@ -31,11 +32,67 @@ const DashboardModule = {
         }
     },
 
+    // Tarjetas según los permisos del usuario (roles): primero con lo guardado, luego con lo del servidor.
     _adminOnlyCards() {
-        const isAdmin = App.user && parseInt(App.user.RolID) === 1;
-        document.querySelectorAll('.admin-only').forEach(el => {
-            el.style.display = isAdmin ? '' : 'none';
-        });
+        const Permisos = require('./permisos');
+        const panel = document.getElementById('viewport') || document;
+        Permisos.aplicarPanel(panel);
+        Permisos.cargar().then(() => Permisos.aplicarPanel(panel)).catch(() => {});
+    },
+
+    // Avisos del sistema (solo on-premise; en SaaS no existen estas rutas y no se muestra nada):
+    //  - administrador: la licencia del servidor no está registrada o no es válida;
+    //  - cualquier usuario del escritorio Windows: el servidor ya está en una versión más nueva que este equipo.
+    async _avisosSistema() {
+        const panel = document.querySelector('#viewport .neo-card')?.parentElement;
+        if (!panel || document.getElementById('aviso-sistema')) return;
+        const avisos = [];
+        try {
+            if (App.user && parseInt(App.user.RolID) === 1) {
+                const { data: l } = await api.get('/licencia/estado');
+                if (l && l.modo && l.modo !== 'ACTIVA')
+                    avisos.push(`<span><i class="fas fa-id-card"></i> ${l.modo === 'SIN_CLAVE' ? 'Registre la licencia de este servidor para recibir actualizaciones y soporte.' : 'La licencia de este servidor requiere atención.'}</span>
+                                 <button onclick="App.renderView('licencia','viewport')">VER LICENCIA</button>`);
+                else if (l && l.modo === 'ACTIVA' && !l.mantenimientoVigente)
+                    avisos.push(`<span><i class="fas fa-id-card"></i> El mantenimiento de la licencia venció: renuévelo para seguir recibiendo actualizaciones.</span>
+                                 <button onclick="App.renderView('licencia','viewport')">VER LICENCIA</button>`);
+            }
+        } catch (e) { /* SaaS o servidor anterior: sin aviso */ }
+        try {
+            const { ipcRenderer } = require('electron');
+            if (process.platform === 'win32') {
+                const [local, { data: srv }] = await Promise.all([ipcRenderer.invoke('mh:version'), api.get('/actualizaciones/version')]);
+                const mayor = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+                if (srv && srv.version && mayor(srv.version, local)) {
+                    window._versionServidor = srv.version;
+                    avisos.push(`<span><i class="fas fa-cloud-arrow-down"></i> El sistema del hotel ya está en la versión <b>${srv.version}</b>; este equipo tiene la ${local}.</span>
+                                 <button onclick="DashboardModule.actualizarEscritorio()">ACTUALIZAR ESTE EQUIPO</button>`);
+                }
+            }
+        } catch (e) { /* sin Electron (móvil) o servidor anterior */ }
+        if (!avisos.length) return;
+        const div = document.createElement('div');
+        div.id = 'aviso-sistema';
+        div.innerHTML = `<style>#aviso-sistema{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+            #aviso-sistema>div{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fffbea;border:1px solid #f6e05e;border-radius:14px;padding:12px 16px;color:#744210;font-weight:700;font-size:.85rem}
+            #aviso-sistema button{border:none;border-radius:10px;padding:8px 14px;background:#1a365d;color:#fff;font-weight:900;font-size:.72rem;cursor:pointer;white-space:nowrap}</style>`
+            + avisos.map(a => `<div>${a}</div>`).join('');
+        // Encima de .dash-main (fila flex): dentro de ella el aviso se volvía una columna y apretaba las tarjetas
+        const main = panel.parentElement; (main.parentElement || main).insertBefore(div, main.parentElement ? main : panel);
+    },
+
+    async actualizarEscritorio() {
+        const v = window._versionServidor;
+        const ok = await Swal.fire({ icon: 'question', title: `¿Actualizar este equipo a ${v}?`, showCancelButton: true, confirmButtonText: 'Actualizar',
+            text: 'MasterHotel se cerrará, se instalará la versión nueva y se volverá a abrir solo. Windows puede pedir permiso para instalar.' });
+        if (!ok.isConfirmed) return;
+        Swal.fire({ title: 'Descargando...', text: 'Puede tardar un par de minutos.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            await require('electron').ipcRenderer.invoke('mh:actualizar-escritorio', v);
+            Swal.fire({ title: 'Instalando...', text: 'MasterHotel se volverá a abrir en unos segundos.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        } catch (e) {
+            Swal.fire('No se actualizó', String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error');
+        }
     },
 
     async _verificarCaja() {
@@ -61,7 +118,9 @@ const DashboardModule = {
                 }
             }
 
-            const habitaciones = resRack.data || [];
+            // Dormitorios (2.3.0): el rack trae una fila por cama ocupada; aquí cuenta cada habitación una vez
+            const vistos = new Set();
+            const habitaciones = (resRack.data || []).filter(h => !h.EsDormitorio || (!vistos.has(h.HabitacionID) && vistos.add(h.HabitacionID)));
             if (habitaciones.length > 0) {
                 const total   = habitaciones.length;
                 const ocupadas = habitaciones.filter(h => h.Estado === 'OCUPADA').length;
@@ -70,7 +129,7 @@ const DashboardModule = {
                 const elOcup = document.getElementById('wg-ocupacion');
                 if (elOcup) elOcup.textContent = `${pct}%`;
 
-                const hoyStr = new Date().toISOString().split('T')[0];
+                const hoyStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
                 const salidas = habitaciones.filter(h =>
                     h.Estado === 'OCUPADA' && h.FechaSalidaProgramada &&
                     h.FechaSalidaProgramada.slice(0, 10) === hoyStr
@@ -91,8 +150,8 @@ const DashboardModule = {
 
         try {
             const sedeId = localStorage.getItem('currentSedeId') || App.user?.SedeID;
-            const hoy  = new Date().toISOString().split('T')[0];
-            const en30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+            const hoy  = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            const en30 = new Date(Date.now() + 30 * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
             const res = await api.get(`/reservas/lista/${sedeId}?estado=PENDIENTE&desde=${hoy}&hasta=${en30}`);
             const pendientes = res.data.reservas || [];

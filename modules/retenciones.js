@@ -226,7 +226,7 @@ const RetencionesModule = {
             const res = await api.get(`/retenciones/documento/ride/${retencionId}`);
             if (res.data.success) {
                 const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-                window.open(`${base}${res.data.pdfUrl}`, '_blank');
+                window.open(SaaS.urlArchivo(res.data.pdfUrl), '_blank');
             }
         } catch (err) {
             Swal.fire('Error', err.response?.data?.error || 'No se pudo generar el RIDE.', 'error');
@@ -459,7 +459,8 @@ const RetencionesModule = {
             SustentoTributario: document.getElementById('cpSustento').value,
             RegistrarPago: registrarPago,
             MetodoPagoID: registrarPago ? parseInt(document.getElementById('cpMetodoPago').value) : null,
-            RubroID: registrarPago ? parseInt(document.getElementById('cpRubro').value) : null
+            RubroID: registrarPago ? parseInt(document.getElementById('cpRubro').value) : null,
+            CentroCostoID: parseInt(document.getElementById('cpCentroCosto')?.value) || null
         };
 
         try {
@@ -521,7 +522,7 @@ const RetencionesModule = {
             Swal.close();
             if (res.data.success) {
                 const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-                window.open(`${base}${res.data.zipUrl}`, '_blank');
+                window.open(SaaS.urlArchivo(res.data.zipUrl), '_blank');
             }
         } catch (err) {
             Swal.close();
@@ -717,7 +718,7 @@ const RetencionesModule = {
             const res = await api.get(`/liquidacionescompra/documento/ride/${liquidacionId}`);
             if (res.data.success) {
                 const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-                window.open(`${base}${res.data.pdfUrl}`, '_blank');
+                window.open(SaaS.urlArchivo(res.data.pdfUrl), '_blank');
             }
         } catch (err) {
             Swal.fire('Error', err.response?.data?.error || 'No se pudo generar el RIDE.', 'error');

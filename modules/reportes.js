@@ -1,4 +1,6 @@
 const api = require('./api');
+const Recibos = require('./recibos');   // recibo de pago (2.5.0)
+require('./cxc');                        // window.CxC: pasar la deuda a cuentas por cobrar (2.5.0)
 const { generarYAbrirComprobante, adjuntarComprobante: subirComprobante } = require('./comprobanteEgresoPrint');
 
 const ReportesModule = {
@@ -90,7 +92,7 @@ const ReportesModule = {
     initConsolidado() {
         const inDesde = document.getElementById('conDesde');
         const inHasta = document.getElementById('conHasta');
-        if (inHasta && !inHasta.value) inHasta.value = new Date().toISOString().substring(0, 10);
+        if (inHasta && !inHasta.value) inHasta.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().substring(0, 10);
         if (inDesde && !inDesde.value) inDesde.value = `${new Date().getFullYear()}-01-01`;
     },
 
@@ -191,7 +193,7 @@ const ReportesModule = {
             Swal.close();
             if (res.data.success) {
                 const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-                window.open(`${base}${res.data.pdfUrl}`, '_blank');
+                window.open(SaaS.urlArchivo(res.data.pdfUrl), '_blank');
             }
         } catch (err) {
             Swal.close();
@@ -200,6 +202,17 @@ const ReportesModule = {
     },
 
     // ══════════════════ ATS ══════════════════
+
+    _escAts(t) { return String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+
+    atsMostrarAvisos(avisos) {
+        const box = document.getElementById('atsAvisos');
+        if (!box) return;
+        if (!avisos || !avisos.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        box.innerHTML = `<b><i class="fas fa-triangle-exclamation"></i> Revise antes de subir al SRI:</b>
+            <ul style="margin:6px 0 0; padding-left:18px;">${avisos.map(a => `<li>${this._escAts(a)}</li>`).join('')}</ul>`;
+        box.classList.remove('hidden');
+    },
 
     initAts() {
         const now = new Date();
@@ -215,6 +228,7 @@ const ReportesModule = {
         if (!anio || !mes) return Swal.fire('Faltan datos', 'Seleccione año y mes.', 'warning');
 
         document.getElementById('atsResultCard').classList.add('hidden');
+        this.atsMostrarAvisos([]);
         this.ultimoATS = null;
 
         try {
@@ -222,8 +236,9 @@ const ReportesModule = {
             const res = await api.get(`/ats/${anio}/${mes}/preview`, { params: { sedeId: this.getSedeId() } });
             Swal.close();
 
-            const { resumen, ventas, compras } = res.data;
+            const { resumen, ventas, compras, avisos } = res.data;
             this.ultimoATSPreview = { anio, mes };
+            this.atsMostrarAvisos(avisos);
 
             document.getElementById('atsResFacturas').textContent = resumen.totalFacturas;
             document.getElementById('atsResNC').textContent = resumen.totalNotasCredito;
@@ -232,22 +247,24 @@ const ReportesModule = {
 
             const tbodyVentas = document.getElementById('atsTablaVentas');
             tbodyVentas.innerHTML = ventas.length === 0
-                ? '<tr><td colspan="5" style="text-align:center; opacity:0.5;">Sin ventas en este período.</td></tr>'
+                ? '<tr><td colspan="7" style="text-align:center; opacity:0.5;">Sin ventas en este período.</td></tr>'
                 : ventas.map(v => `
                     <tr>
-                        <td>${v.nombre}<br><small style="opacity:0.6;">${v.documento}</small></td>
+                        <td>${this._escAts(v.nombre)}<br><small style="opacity:0.6;">${this._escAts(v.documento)}</small></td>
                         <td>${v.tipoComprobanteLabel}</td>
                         <td>${v.numeroComprobantes}</td>
-                        <td>$${v.baseImpGrav.toFixed(2)}</td>
-                        <td>$${v.montoIva.toFixed(2)}</td>
+                        <td>$${Number(v.baseImponible0 || 0).toFixed(2)}</td>
+                        <td>$${Number(v.baseImpGrav || 0).toFixed(2)}</td>
+                        <td>$${Number(v.baseNoGraIva || 0).toFixed(2)}</td>
+                        <td>$${Number(v.montoIva || 0).toFixed(2)}</td>
                     </tr>`).join('');
 
             const tbodyCompras = document.getElementById('atsTablaCompras');
             tbodyCompras.innerHTML = compras.length === 0
                 ? '<tr><td colspan="7" style="text-align:center; opacity:0.5;">Sin compras en este período.</td></tr>'
                 : compras.map(c => `
-                    <tr>
-                        <td>${c.Proveedor}<br><small style="opacity:0.6;">${c.Documento}</small></td>
+                    <tr style="${c.declarable === false ? 'opacity:0.5;' : ''}" title="${c.declarable === false ? 'No se declara: falta el número de autorización del SRI' : ''}">
+                        <td>${this._escAts(c.Proveedor)}<br><small style="opacity:0.6;">${this._escAts(c.Documento)}</small></td>
                         <td>${c.Comprobante}</td>
                         <td>$${c.BaseImponible.toFixed(2)}</td>
                         <td>$${c.IVA.toFixed(2)}</td>
@@ -269,11 +286,17 @@ const ReportesModule = {
 
         try {
             Swal.fire({ title: 'Generando archivo del ATS...', text: 'Empaquetando XML en el ZIP.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            const res = await api.post(`/ats/${anio}/${mes}/generar`, { sedeId: this.getSedeId() });
+            const incluirVentasElectronicas = !!document.getElementById('atsIncluirElec')?.checked;
+            const res = await api.post(`/ats/${anio}/${mes}/generar`, { sedeId: this.getSedeId(), incluirVentasElectronicas });
             Swal.close();
 
             this.ultimoATS = res.data;
+            this.atsMostrarAvisos(res.data.avisos);
             document.getElementById('atsResultFilename').textContent = res.data.filename;
+            const modo = document.getElementById('atsResultModo');
+            if (modo) modo.textContent = res.data.incluirVentasElectronicas
+                ? 'Ventas electrónicas INCLUIDAS (solo si su contador lo pidió).'
+                : 'Ventas electrónicas excluidas (lo normal: el SRI ya las tiene).';
             document.getElementById('atsResultCard').classList.remove('hidden');
             document.getElementById('atsResultCard').scrollIntoView({ behavior: 'smooth' });
             window.Toast.fire({ icon: 'success', title: 'Archivo del ATS generado' });
@@ -294,7 +317,7 @@ const ReportesModule = {
     atsDescargar() {
         if (!this.ultimoATS) return;
         const base = api.defaults.baseURL.replace(/\/api\/?$/, '');
-        window.open(`${base}${this.ultimoATS.zipUrl}`, '_blank');
+        window.open(SaaS.urlArchivo(this.ultimoATS.zipUrl), '_blank');
     },
 
     async cargarDashboard() {
@@ -356,7 +379,7 @@ const ReportesModule = {
                     <tr>
                         <td style="font-size:0.75rem;">${fecha}</td>
                         <td>${tagOrigen}</td>
-                        <td><strong style="color:var(--hotel-blue);">${(a.RubroNombre || a.Metodo).toUpperCase()}</strong><br><small style="color:#718096; font-size:0.65rem;">${a.Observacion}</small></td>
+                        <td><strong style="color:var(--hotel-blue);">${(a.RubroNombre || a.Metodo).toUpperCase()}</strong><br><small style="color:#718096; font-size:0.65rem;">${a.Observacion}</small>${a.CentroCodigo ? `<br><span title="${a.CentroNombre}" style="display:inline-block; margin-top:3px; font-size:0.58rem; font-weight:900; padding:2px 7px; border-radius:8px; background:rgba(26,54,93,.08); color:#1a365d;">CC · ${a.CentroCodigo}</span>` : ''}</td>
                         <td style="font-size:0.7rem;">${a.Responsable || 'SISTEMA'}</td>
                         <td style="text-align:right; font-weight:900; color:${isIngreso ? 'var(--hotel-success)' : 'var(--hotel-danger)'};">${isIngreso ? '+' : '-'} $ ${parseFloat(a.Monto).toFixed(2)}</td>
                         <td><div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">${btnesEgreso} ${btnVoucher} ${btnAnular}</div></td>
@@ -512,7 +535,7 @@ const ReportesModule = {
 
     verVoucherDigital(path) {
         const baseUrl = api.defaults && api.defaults.baseURL ? api.defaults.baseURL.replace(/\/api$/, '') : 'http://localhost:4000';
-        document.getElementById('imgVisorDestino').src = `${baseUrl}/uploads/${path}`;
+        document.getElementById('imgVisorDestino').src = SaaS.urlArchivo(path);
         document.getElementById('modalVisorVoucher').classList.remove('hidden');
     },
 
@@ -543,6 +566,9 @@ const ReportesModule = {
         formData.append('monto', document.getElementById('movMonto').value);
         formData.append('observacion', document.getElementById('movObs').value);
         formData.append('referencia', referenciaVal);
+        formData.append('sedeId', this.getSedeId());
+        const ccSel = document.getElementById('movCentro');
+        if (ccSel && ccSel.value) formData.append('centroCostoId', ccSel.value);
 
         if(tieneVoucher) formData.append('voucher', fileInput.files[0]);
 
@@ -631,6 +657,10 @@ const ReportesModule = {
                                 onclick="ReportesModule.cobrarDeuda(${d.RecepcionID}, ${saldo})">
                             <i class="fas fa-hand-holding-usd"></i> COBRAR
                         </button>
+                        <button class="btn-neo" style="padding:5px 10px; font-size:0.7rem; background:#805ad5; color:white; border:none;" title="Pasar a cuentas por cobrar (empresa o huésped)"
+                                onclick="window.CxC.pasarDesdeFolio(${d.RecepcionID}).then(r => { if (r) ReportesModule.cargarDeudores(); })">
+                            <i class="fas fa-file-invoice-dollar"></i> A CUENTAS POR COBRAR
+                        </button>
                     </td>
                 </tr>`;
             }).join('');
@@ -659,7 +689,7 @@ const ReportesModule = {
                 <input id="swal-monto" type="number" step="0.01" class="swal2-input" value="${saldoPendiente.toFixed(2)}" style="margin-bottom:15px; color:var(--hotel-success); font-weight:bold;">
                 
                 <label style="font-size:0.8rem; font-weight:bold; color:var(--hotel-blue); display:block; text-align:left; margin-bottom:5px;">Método de Pago</label>
-                <select id="swal-metodo" class="swal2-input" style="margin-bottom:15px;" onchange="document.getElementById('box-voucher-abono').style.display = (this.value == '2' || this.value == '3') ? 'block' : 'none'">
+                <select id="swal-metodo" class="swal2-input" style="margin-bottom:15px;" onchange="document.getElementById('box-voucher-abono').style.display = ((window.MetodosPago ? MetodosPago.esNoEfectivo(this.value) : (this.value == '2' || this.value == '3'))) ? 'block' : 'none'" data-metodos-pago>
                     <option value="1">EFECTIVO</option>
                     <option value="2">TRANSFERENCIA</option>
                     <option value="3">TARJETA</option>
@@ -706,7 +736,8 @@ const ReportesModule = {
                 const res = await api.post('/recepcion/abono', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
                 
                 if (res.data.success) {
-                    window.Toast.fire({ icon: 'success', title: 'DEUDA COBRADA' });
+                    await Recibos.ofrecer(res.data.movimientoId, { icon: 'success', title: 'DEUDA COBRADA',
+                        text: res.data.saldo != null ? `Saldo pendiente: $${Math.max(Number(res.data.saldo) || 0, 0).toFixed(2)}` : '' });
                     await this.cargarDashboard();
                     await this.cargarDeudores();
                 }

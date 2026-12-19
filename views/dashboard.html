@@ -60,6 +60,38 @@
                 <div class="neo-inner-circle"><i class="fas fa-boxes-stacked" style="color: #e74c3c;"></i></div>
                 <h3>INVENTARIO</h3><span class="card-desc">Control de Stock</span>
             </div>
+            <div class="neo-card admin-only" onclick="App.renderView('costos', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-utensils" style="color: #d35400;"></i></div>
+                <h3>COCINA Y COSTOS</h3><span class="card-desc">Recetas · Food cost · Kardex</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('costohab', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-bed" style="color: #16a085;"></i></div>
+                <h3>COSTO POR HABITACIÓN</h3><span class="card-desc">Kits · CPOR vs ingreso</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('tarifas', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-chart-line" style="color: #c0392b;"></i></div>
+                <h3>TARIFAS DINÁMICAS</h3><span class="card-desc">Calendario · Sugerencias · Reglas</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('campanas', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-bullhorn" style="color: #25d366;"></i></div>
+                <h3>CAMPAÑAS</h3><span class="card-desc">WhatsApp · Correo · Segmentos</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('indicadores', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-gauge-high" style="color: #c5a059;"></i></div>
+                <h3>INDICADORES</h3><span class="card-desc">GOPPAR · RevPAR · Metas</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('cierredia', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-moon" style="color: #34495e;"></i></div>
+                <h3>CIERRE DEL DÍA</h3><span class="card-desc">Auditoría nocturna</span>
+            </div>
+            <div class="neo-card" onclick="App.renderView('eventos', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-champagne-glasses" style="color: #b9770e;"></i></div>
+                <h3>EVENTOS</h3><span class="card-desc">Salones · Cotizaciones · Banquetes</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('contabilidad', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-book" style="color: #2c3e50;"></i></div>
+                <h3>CONTABILIDAD</h3><span class="card-desc">Asientos · Balances · Cierres</span>
+            </div>
             <div class="neo-card admin-only" onclick="App.renderView('minibar', 'viewport')">
                 <div class="neo-inner-circle"><i class="fas fa-wine-bottle" style="color: #8e44ad;"></i></div>
                 <h3>MINIBAR</h3><span class="card-desc">Dotación estándar</span>
@@ -92,6 +124,30 @@
                 <div class="neo-inner-circle"><i class="fas fa-hotel" style="color: #d35400;"></i></div>
                 <h3>SEDES</h3><span class="card-desc">Gesti&oacute;n Multisede</span>
             </div>
+            <div class="neo-card admin-only" onclick="App.renderView('configsede', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-sliders" style="color: #16a085;"></i></div>
+                <h3>CONFIGURACI&Oacute;N</h3><span class="card-desc">Pagos · Canales · Centros de costo</span>
+            </div>
+            <div class="neo-card" onclick="App.renderView('cxc', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-file-invoice-dollar" style="color: #805ad5;"></i></div>
+                <h3>CUENTAS POR COBRAR</h3><span class="card-desc">Empresas con convenio · cobros</span>
+            </div>
+            <div class="neo-card" onclick="App.renderView('desayunos', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-mug-hot" style="color: #b7791f;"></i></div>
+                <h3>DESAYUNOS</h3><span class="card-desc">Servir · incluidos y opcionales</span>
+            </div>
+            <div class="neo-card" onclick="App.renderView('planner', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-calendar-days" style="color: #2b6cb0;"></i></div>
+                <h3>AGENDA</h3><span class="card-desc">Ocupación y reservas por habitación</span>
+            </div>
+            <div class="neo-card" onclick="App.renderView('manual', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-book-open" style="color: #c5a059;"></i></div>
+                <h3>MANUAL</h3><span class="card-desc">Manual de usuario · paso a paso</span>
+            </div>
+            <div class="neo-card" onclick="App.renderView('impresoras', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-print" style="color: #2b6cb0;"></i></div>
+                <h3>IMPRESORAS</h3><span class="card-desc">De este equipo · tickets y etiquetas</span>
+            </div>
             <div class="neo-card admin-only" onclick="App.renderView('activos', 'viewport')">
                 <div class="neo-inner-circle"><i class="fas fa-desktop" style="color: #e67e22;"></i></div>
                 <h3>ACTIVOS</h3><span class="card-desc">Bienes y QRs</span>
@@ -109,7 +165,7 @@
                 <div class="neo-inner-circle"><i class="fas fa-calendar-check" style="color: #3498db;"></i></div>
                 <h3>RESERVAS</h3><span class="card-desc">Agenda y Confirmaciones</span>
             </div>
-            <div class="neo-card admin-only" onclick="App.renderView('cerraduras', 'viewport')">
+            <div class="neo-card admin-only" data-modulo="cerraduras" onclick="App.renderView('cerraduras', 'viewport')">
                 <div class="neo-inner-circle"><i class="fas fa-lock" style="color: #1a365d;"></i></div>
                 <h3>CERRADURAS</h3><span class="card-desc">Control Z-Wave</span>
             </div>
@@ -125,6 +181,14 @@
             <div class="neo-card admin-only" onclick="App.renderView('encuestas', 'viewport')">
                 <div class="neo-inner-circle"><i class="fas fa-star" style="color: #c5a059;"></i></div>
                 <h3>ENCUESTAS</h3><span class="card-desc">Satisfacción Post-Estadía</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('integraciones', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-plug" style="color: #16a085;"></i></div>
+                <h3>INTEGRACIONES</h3><span class="card-desc">Pagos, Correo y Canales</span>
+            </div>
+            <div class="neo-card admin-only" onclick="App.renderView('licencia', 'viewport')">
+                <div class="neo-inner-circle"><i class="fas fa-id-card" style="color: #c0392b;"></i></div>
+                <h3>LICENCIA</h3><span class="card-desc">Vigencia y Renovación</span>
             </div>
         </div>
 
